@@ -1341,7 +1341,12 @@ def saved_link_job(f: "Fetcher", url: str, title: str = "", company: str = "",
     Title, company and location can be given in saved_jobs.csv; otherwise read from the page."""
     res = f.get_html(url, check_robots=False)
     if res is None:
-        return None
+        if not title:
+            return None
+        # The site blocks automated visits: keep the role as saved, marked as not re-checked.
+        return Job(company or site_root(urlparse(url).hostname or "").split(".")[0].title(), title,
+                   re.sub(r"[?&]utm_[^&]*", "", url).rstrip("?&"), location,
+                   "saved by hand - site can't be re-checked automatically", "saved-link")
     final, html = res
     soup = BeautifulSoup(html, PARSER)
     host = urlparse(final).hostname or ""
