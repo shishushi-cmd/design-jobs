@@ -1569,7 +1569,12 @@ def write_report(path: Path, rows, statuses, started, title="Design vacancies", 
     e = htmllib.escape
     new = sum(1 for r in rows if r["new"])
     cards = []
-    for r in rows:
+    n_old = sum(1 for r in rows if r.get("older"))
+    for i, r in enumerate(rows):
+        if r.get("older") and (i == 0 or not rows[i - 1].get("older")):
+            cards.append(f'<h2 class="olderh">Still open, posted over 6 weeks ago ({n_old})</h2>'
+                         '<p class="sub">Listed on the company\'s job board today, so still open, '
+                         'but first published more than 45 days ago.</p>')
         lvl = r.get("level", "") or "unstated"
         lvl_label = "Level not stated" if lvl == "unstated" else lvl.capitalize()
         meta = " · ".join(x for x in (lvl_label, r["location"], r["department"]) if x)
@@ -1579,7 +1584,7 @@ def write_report(path: Path, rows, statuses, started, title="Design vacancies", 
                              r["department"]]).lower())
         cards.append(
             f'<a class="job{" new" if r["new"] else ""}" data-new="{1 if r["new"] else 0}" data-s="{search}" '
-            f'data-level="{e(lvl)}" '
+            f'data-level="{e(lvl)}" data-older="{1 if r.get("older") else 0}" '
             f'href="{e(r["url"])}" target="_blank" rel="noopener">'
             f'<div class="top"><span class="co">{e(r["company"])}</span>'
             f'<span class=right>{"<span class=badge>NEW</span> " if r["new"] else ""}'
@@ -1643,7 +1648,9 @@ document.querySelectorAll('#lv button').forEach(b=>b.addEventListener('click',()
  document.querySelectorAll('#lv button').forEach(x=>x.classList.remove('on'));b.classList.add('on');level=b.dataset.l;apply();}}));
 function apply(){{const t=q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean);let n=0;
  for(const j of jobs){{const ok=(!onlyNew||j.dataset.new==='1')&&(!level||j.dataset.level===level)&&t.every(w=>j.dataset.s.includes(w));j.style.display=ok?'':'none';if(ok)n++;}}
- document.getElementById('none').style.display=(jobs.length&&!n)?'block':'none';}}
+ document.getElementById('none').style.display=(jobs.length&&!n)?'block':'none';
+ const oh=[...document.querySelectorAll('.olderh, .olderh + .sub')],anyOld=jobs.some(j=>j.dataset.older==='1'&&j.style.display!=='none');
+ oh.forEach(x=>x.style.display=anyOld?'':'none');}}
 q.addEventListener('input',apply);
 nw.addEventListener('click',()=>{{onlyNew=!onlyNew;nw.classList.toggle('on',onlyNew);apply();}});
 </script>
@@ -1833,12 +1840,19 @@ def main(argv=None):
     from datetime import timedelta
     cutoff = (started - timedelta(days=args.max_age_days)).date().isoformat() if args.max_age_days else ""
 
+    def on_live_board(j: Job) -> bool:   # listed in the company's job-board feed right now
+        return SOURCE_RANK.get(j.source, 0) == 0
+
+    def older(j: Job) -> bool:
+        return bool(cutoff and j.posted and j.posted < cutoff)
+
     def fresh(j: Job) -> bool:
-        if not cutoff:
+        """Roles on a live job board are open now, whatever their age (older ones get their
+        own section). Roles found as website links only count when dated in the window,
+        since those pages can keep ads that have already closed."""
+        if not cutoff or on_live_board(j):
             return True
-        if j.posted:
-            return j.posted >= cutoff
-        return SOURCE_RANK.get(j.source, 0) == 0   # undated: only if it's on a live job board
+        return bool(j.posted) and j.posted >= cutoff
 
     rows, statuses = [], []
     old = 0
@@ -1852,13 +1866,13 @@ def main(argv=None):
         for j in jobs:
             k = job_key(j)
             rows.append({"new": k not in seen, "first_seen": seen.get(k, now),
-                         "level": job_level(j.title), **asdict(j)})
+                         "level": job_level(j.title), "older": older(j), **asdict(j)})
             seen.setdefault(k, now)
     state_path.write_text(json.dumps(seen, indent=1, ensure_ascii=False), encoding="utf-8")
     if old:
-        log(f"Hid {old} roles published more than {args.max_age_days} days ago (or undated website links)")
-    # Newest first by publication date; undated roles (from live job boards) at the end.
-    rows.sort(key=lambda r: (r.get("posted") or "", r["first_seen"]), reverse=True)
+        log(f"Hid {old} website-link roles that were older than {args.max_age_days} days or undated")
+    # Recent roles first (newest first), then older roles that are still open on a job board.
+    rows.sort(key=lambda r: (not r["older"], r.get("posted") or "", r["first_seen"]), reverse=True)
 
     with open(out / "design_jobs.csv", "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.DictWriter(fh, fieldnames=["new", "posted", "first_seen", "company", "title", "level",
@@ -1876,6 +1890,7 @@ def main(argv=None):
     (out / "summary.json").write_text(json.dumps({
         "title": args.title, "updated": started.isoformat(timespec="minutes"),
         "roles": len(rows), "new": sum(1 for r in rows if r["new"]),
+        "older_still_open": sum(1 for r in rows if r["older"]),
         "companies_with_roles": len({r["company"] for r in rows}), "sites": len(statuses),
         "check_by_hand": sum(1 for s in statuses if s.note and s.note != NO_PAGE_NOTE),
         "no_careers_page": sum(1 for s in statuses if s.note == NO_PAGE_NOTE)}, ensure_ascii=False), encoding="utf-8")
