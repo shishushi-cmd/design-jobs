@@ -36,7 +36,7 @@ jobs:
         run: |
           python design_jobs_crawler.py companies_spain.csv -o site/spain --render \
             --title "Spain · Madrid, Barcelona & remote in Spain" --back-link "../" \
-            --scope spain --state state/seen_spain.json --ats-cache state/ats_cache.json
+            --scope spain --state state/seen_spain.json --ats-cache state/ats_cache_v2.json
 
       - name: EU (remote only)
         continue-on-error: true
@@ -44,7 +44,7 @@ jobs:
         run: |
           python design_jobs_crawler.py companies_eu_remote.csv -o site/eu-remote --render \
             --title "EU · remote, open to Spain" --back-link "../" \
-            --scope eu-remote --state state/seen_eu_remote.json --ats-cache state/ats_cache.json
+            --scope eu-remote --state state/seen_eu_remote.json --ats-cache state/ats_cache_v2.json
 
       - name: Build home page
         run: python build_site.py

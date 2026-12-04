@@ -585,9 +585,7 @@ class Fetcher:
             r = self.request("GET", key + "/robots.txt")
             if r is not None and r.status_code == 200:
                 rp.parse(r.text.splitlines())
-            elif r is not None and r.status_code in (401, 403):
-                rp.disallow_all = True
-            else:
+            else:   # 4xx/5xx/unreachable: no readable rules (RFC 9309 treats 4xx as "allow")
                 rp.allow_all = True
             with self._lock:
                 self._robots[key] = rp
@@ -896,6 +894,14 @@ def names_match(board_name: str, company: str) -> bool:
     return nb == nc or (len(nb) >= 4 and nc.startswith(nb))
 
 
+def token_matches(token: str, company: str, root: str) -> bool:
+    t = _norm_name(token)
+    if not t or len(t) < 3:
+        return False
+    c, r = _norm_name(company), _norm_name(root.split(".")[0])
+    return any(x and len(x) >= 3 and (t.startswith(x) or x.startswith(t)) for x in (c, r))
+
+
 def slug_candidates(name: str, website: str) -> tuple[str, list[str]]:
     """(domain label, slugs to try): feverup.com + "Fever" -> feverup, fever."""
     root = site_root(urlparse(website).hostname).split(".")[0]
@@ -905,41 +911,52 @@ def slug_candidates(name: str, website: str) -> tuple[str, list[str]]:
 
 
 def probe_ats(f: "Fetcher", name: str, website: str) -> list[tuple[str, str, str]]:
-    """Ask the big job-board APIs directly whether this company has a board.
-    A board counts only if its company name matches, or the slug is the company's own
-    domain name (for boards whose API doesn't say whose they are)."""
+    """Ask job-board systems directly whether this company has a board with open jobs.
+    A board counts if its company name matches ours or its web address (Fever's board is
+    named after feverup.com), or - for systems that don't say whose board it is - if the
+    slug is the company's own domain name."""
     root, slugs = slug_candidates(name, website)
     own = lambda slug: slug == root or (slug == _norm_name(name) and len(slug) >= 5)
-    for slug in slugs:   # Greenhouse has a US and an EU site (e.g. Fever: job-boards.eu.greenhouse.io/feverup)
+    ours = lambda board_name: names_match(board_name, name) or _norm_name(board_name) == _norm_name(root)
+    for slug in slugs:   # Greenhouse has a US and an EU site (Fever: job-boards.eu.greenhouse.io/feverup)
         for host, extra in (("boards-api.greenhouse.io", ""), ("boards-api.eu.greenhouse.io", "eu")):
             d = f.probe(f"https://{host}/v1/boards/{slug}")
-            if isinstance(d, dict) and d.get("name") and names_match(d["name"], name):
-                return [("greenhouse", slug, extra)]
+            if isinstance(d, dict) and d.get("name") and (ours(d["name"]) or own(slug)):
+                jobs = f.probe(f"https://{host}/v1/boards/{slug}/jobs")
+                if isinstance(jobs, dict) and jobs.get("jobs"):
+                    return [("greenhouse", slug, extra)]
     for slug in slugs:
         d = f.probe(f"https://apply.workable.com/api/v1/widget/accounts/{slug}")
-        if isinstance(d, dict) and d.get("name") and names_match(d["name"], name):
+        if isinstance(d, dict) and d.get("jobs") and d.get("name") and (ours(d["name"]) or own(slug)):
             return [("workable", slug, "")]
     for slug in slugs:
         d = f.probe(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=5")
         if isinstance(d, dict) and d.get("content"):
             cname = ((d["content"][0].get("company") or {}).get("name") or "")
-            if names_match(cname, name):
+            if ours(cname):
                 return [("smartrecruiters", slug, "")]
     for slug in [x for x in slugs if own(x)]:
         for api, extra in (("https://api.lever.co", ""), ("https://api.eu.lever.co", "eu")):
             d = f.probe(f"{api}/v0/postings/{slug}?mode=json&limit=1")
-            if isinstance(d, list):
+            if isinstance(d, list) and d:
                 return [("lever", slug, extra)]
         d = f.probe(f"https://api.ashbyhq.com/posting-api/job-board/{slug}")
-        if isinstance(d, dict) and "jobs" in d:
+        if isinstance(d, dict) and d.get("jobs"):
             return [("ashby", slug, "")]
         d = f.probe(f"https://{slug}.recruitee.com/api/offers/")
-        if isinstance(d, dict) and "offers" in d:
+        if isinstance(d, dict) and d.get("offers"):
             return [("recruitee", slug, "")]
         for tld in ("de", "com"):
             d = f.probe(f"https://{slug}.jobs.personio.{tld}/xml?language=en")
-            if isinstance(d, str) and "<workzag-jobs" in d:
+            if isinstance(d, str) and "<position" in d:
                 return [("personio", slug, tld)]
+        d = f.probe(f"https://{slug}.teamtailor.com/jobs")
+        if isinstance(d, str) and "/jobs/" in d and "teamtailor" in d.lower():
+            return [("teamtailor", slug, "")]
+        d = f.probe(f"https://{slug}.factorialhr.com/")
+        if isinstance(d, str) and "factorial" in d.lower() and ("job_posting" in d or "/job_posting" in d
+                                                                or "vacancies" in d.lower()):
+            return [("factorial", slug, "")]
     return []
 
 
@@ -1064,7 +1081,16 @@ def career_links(soup, page_url, root, depth) -> list[str]:
     return list(dict.fromkeys(out))[:6]
 
 
+_TRAILING_UI_RE = re.compile(
+    r"\s*(?:learn\s+more|read\s+more|apply(?:\s+now)?|view\s+(?:job|role|position)|see\s+more|"
+    r"more\s+info|ver\s+(?:oferta|m[aá]s)|saber\s+m[aá]s|m[aá]s\s+info)\s*[→›>»]*\s*$", re.I)
+
+
 def _best_title(a, text: str) -> str:
+    return _TRAILING_UI_RE.sub("", _best_title_raw(a, text)).strip()
+
+
+def _best_title_raw(a, text: str) -> str:
     # Job cards often wrap title + location + type in one link; prefer the heading inside.
     for el in a.find_all(["h1", "h2", "h3", "h4", "h5", "h6", "strong", "b"]):
         t = clean(el.get_text(" "))
@@ -1111,6 +1137,9 @@ def html_jobs(soup, page_url, company) -> tuple[int, list[Job]]:
 
 def dedupe(jobs: list[Job]) -> list[Job]:
     jobs = sorted(jobs, key=lambda j: SOURCE_RANK.get(j.source, 0))
+    feed_titles = [norm_title(j.title) for j in jobs if SOURCE_RANK.get(j.source, 0) == 0]
+    jobs = [j for j in jobs if SOURCE_RANK.get(j.source, 0) == 0
+            or not any(norm_title(j.title).startswith(t) for t in feed_titles if t)]
     best: dict[str, int] = {}
     seen, out = set(), []
     for j in jobs:
@@ -1133,8 +1162,11 @@ class Crawler:
         self.cache = ats_cache or AtsCache(None)
 
     def add_probed_boards(self, ctx: Ctx, website: str):
-        if any(n in ATS_HANDLERS for n, _, _ in ctx.ats):
-            return
+        self._own_boards(ctx)
+        if any(n in ATS_HANDLERS and (src in ("listed", "job-board lookup")
+                                      or token_matches(t, ctx.company, ctx.root))
+               for (n, t, _), src in ctx.ats.items()):
+            return   # the site links to the company's own board: no lookup needed
         hits = self.cache.get(website)
         if hits is None:
             hits = probe_ats(self.f, ctx.company, website)
@@ -1173,6 +1205,14 @@ class Crawler:
     def crawl(self, company: str, website: str) -> tuple[list[Job], Status]:
         st = Status(company, website)
         ctx = Ctx(company, site_root(urlparse(website).hostname))
+        board = JOB_BOARDS.get(company)
+        if board:   # the list says exactly where this company's jobs are
+            hits = detect_ats(board)
+            if hits:
+                for h in hits:
+                    ctx.ats.setdefault(h, "listed")
+                return self.finish(ctx, st)
+            website = board   # a careers page that isn't a known job board: start there
         res = self.f.get_html(website)
         if res is None:
             self.add_probed_boards(ctx, website)
@@ -1221,15 +1261,25 @@ class Crawler:
         self.add_probed_boards(ctx, website)
         return self.finish(ctx, st)
 
+    def _own_boards(self, ctx: Ctx):
+        """Drop job-board links that belong to other companies (e.g. a site showing
+        customers' boards as examples). Boards found via the list or lookup are kept."""
+        mine = {h: src for h, src in ctx.ats.items() if src in ("listed", "job-board lookup")
+                or token_matches(h[1], ctx.company, ctx.root)}
+        if not mine:   # no name match: trust only boards linked from its careers pages
+            mine = {h: src for h, src in ctx.ats.items() if src in ctx.careers_pages}
+        ctx.ats = mine
+
     def finish(self, ctx: Ctx, st: Status) -> tuple[list[Job], Status]:
+        self._own_boards(ctx)
         for name, token, extra in list(ctx.ats)[:4]:
             handler = ATS_HANDLERS.get(name)
             jobs = handler(self.f, token, extra) if handler else None
             if jobs is not None:
                 ctx.ats_jobs += jobs
                 continue
-            if ctx.ats.get((name, token, extra)) == "job-board lookup":
-                continue
+            if handler and ctx.ats.get((name, token, extra)) == "job-board lookup":
+                continue   # a looked-up feed that failed: don't fall back to guessing pages
             b = board_url(name, token, extra)
             if b:  # no feed (or feed failed): read the hosted job board as HTML
                 self._visit(ctx, b, 2, check_robots=True)
@@ -1324,8 +1374,14 @@ def render_pass(crawler: Crawler, items, results, log, budget_minutes: float = 2
 
 
 # --------------------------------------------------------------------------- I/O
+JOB_BOARDS: dict[str, str] = {}   # company name -> job board / careers URL from the list
+
+
 def read_companies(path: str) -> list[tuple[str, str]]:
+    """Reads name,website[,...] lines. If the header has a "job_board" column, its value
+    (e.g. https://job-boards.eu.greenhouse.io/feverup) is used instead of searching."""
     out = []
+    board_col = None
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
@@ -1337,11 +1393,15 @@ def read_companies(path: str) -> list[tuple[str, str]]:
         else:
             name, url = "", parts[0]
         if url.lower() in ("url", "website", "site", "web"):
+            low = [x.lower() for x in parts]
+            board_col = low.index("job_board") if "job_board" in low else None
             continue  # header row
         if not url.startswith(("http://", "https://")):
             url = "https://" + url
         if not name:
             name = site_root(urlparse(url).hostname).split(".")[0].replace("-", " ").title()
+        if board_col is not None and len(parts) > board_col and parts[board_col].startswith("http"):
+            JOB_BOARDS[name] = parts[board_col]
         out.append((name, url))
     return list(dict.fromkeys(out))
 
