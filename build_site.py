@@ -17,6 +17,62 @@ LISTS = [  # (folder in site/, list file shown on the "edit list" link)
 ]
 
 
+# Shown on every page: asks GitHub (public API, no login) whether a run is going on right now.
+# If so, a banner says which list is being checked; when the run ends the page reloads itself.
+STATUS_JS = """
+<div id="upd" style="display:none;position:sticky;top:0;z-index:9;margin:-4px 0 12px;padding:10px 14px;
+ border-radius:12px;background:#fef3c7;color:#78350f;font:14px/1.4 -apple-system,system-ui,sans-serif"></div>
+<script>
+(function(){
+  var repo = "__REPO__"; if (!repo) return;
+  var api = "https://api.github.com/repos/" + repo + "/actions";
+  var box = document.getElementById("upd"), runId = null, wasRunning = false;
+  function t(iso){ try { return new Date(iso).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); } catch(e){ return ""; } }
+  function show(html){ box.innerHTML = html; box.style.display = "block"; }
+  function poll(){
+    var url = runId ? api + "/runs/" + runId + "/jobs" : api + "/runs?per_page=5";
+    fetch(url, {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(d){
+      if (!runId) {
+        var run = (d.workflow_runs || []).filter(function(x){ return x.status !== "completed"; })[0];
+        if (!run) return;                       // nothing running: no banner
+        runId = run.id; wasRunning = true;
+        show("&#x21bb; <b>Updating now</b> &middot; started " + t(run.run_started_at || run.created_at) +
+             " &middot; takes about 20&ndash;30 min. These are the previous results.");
+        return setTimeout(poll, 5000);
+      }
+      var jobs = d.jobs || [], done = jobs.length && jobs.every(function(j){ return j.status === "completed"; });
+      if (done && jobs.some(function(j){ return j.name === "publish"; })) {
+        show("&#x2713; <b>Update finished</b> &middot; loading the new results&hellip;");
+        return setTimeout(function(){ location.reload(); }, 45000);   // give GitHub Pages a moment
+      }
+      var step = "";
+      jobs.forEach(function(j){ (j.steps || []).forEach(function(s){
+        if (s.status === "in_progress") step = s.name; }); });
+      var label = /Spain/.test(step) ? "checking the Spain list" : /EU/.test(step) ? "checking the EU list" :
+                  /publish|deploy|Build|Remember|upload/i.test(step) ? "publishing" : "starting";
+      show("&#x21bb; <b>Updating now</b> &middot; " + label + " &middot; these are the previous results; " +
+           "the page refreshes by itself when it's done.");
+      setTimeout(poll, 90000);
+    }).catch(function(){});
+  }
+  poll();
+})();
+</script>
+"""
+
+
+def add_status_banner(path: Path, repo: str):
+    if not path.exists():
+        return
+    html = path.read_text(encoding="utf-8")
+    if 'id="upd"' in html:
+        return
+    snippet = STATUS_JS.replace("__REPO__", repo)
+    # banner right after <body>, so it sits at the top of the page
+    html = html.replace("<body>", "<body>" + snippet, 1) if "<body>" in html else html + snippet
+    path.write_text(html, encoding="utf-8")
+
+
 def main():
     SITE.mkdir(exist_ok=True)
     if Path("icon.png").exists():
@@ -75,6 +131,9 @@ h1{{font-size:28px;margin:8px 0 2px}} .sub{{color:#78716c;font-size:14px;margin-
 {''.join(cards)}
 {run_now}
 </body></html>""", encoding="utf-8")
+    if repo:
+        for page in [SITE / "index.html"] + [SITE / folder / "report.html" for folder, _ in LISTS]:
+            add_status_banner(page, repo)
     print("site/index.html written")
 
 

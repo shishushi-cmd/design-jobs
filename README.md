@@ -21,6 +21,8 @@ It updates by itself every morning at about 07:20 Madrid time.
 
 ## Everyday use
 
+- While a run is going, a yellow **Updating now** banner shows at the top, with the previous results underneath. The page reloads itself when the run is done.
+- Each role shows **Posted [date]** when the job board gives a publication date. Otherwise it shows **Found [date]**, the day the crawler first saw it. Newest roles come first.
 - Open the **Design jobs** icon. New roles have a green **NEW** badge, and **New only** hides everything else.
 - Type in the filter box to narrow the list, for example `senior`, `barcelona` or `research`.
 - **Run now** (at the bottom of the home page) opens GitHub. Tap *Run workflow* there to refresh outside the morning schedule.
@@ -53,7 +55,7 @@ The other columns are optional notes. The crawler only needs the name and the we
      - user research and content design or UX writing
      - design systems, and any developer or engineer title
      - fashion, interior, game, sound, instructional and hardware "design"
-   - **Seniority:** only **mid and senior** roles are kept. Titles with no level stated count as mid. Junior, associate, intern and trainee roles are dropped. So are lead, staff, principal, head-of, manager and director roles. Art director counts as senior.
+   - **Seniority:** **mid, senior and founding** roles are kept, plus roles with no level in the title (shown as "Level not stated"). Founding covers titles like *Founding Designer* or *First Brand Designer*. Junior, associate, intern and trainee roles are dropped, and so are lead, staff, principal, head-of, manager and director roles. Art director counts as senior. On the page, the level buttons (Senior, Mid, Not stated, Founding) narrow the list.
    - **Real ads only:** a job found as a link on a company website is opened. It must read like a job ad, with things like responsibilities, requirements and an apply button. Team pages and category pages are dropped.
    - **Location:** taken from the job board, or read from the ad itself when the listing has none (shown as "from ad"). The Spain list keeps Madrid, Barcelona (including their metro areas) and remote-in-Spain. The EU list keeps only remote roles open to Spain, the EU, Europe, EMEA or anywhere.
    - **Language:** only ads **written in English** are kept, including bilingual ads that include English.

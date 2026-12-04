@@ -104,11 +104,14 @@ def _alt(terms):
 
 
 # --------------------------------------------------------------------------- seniority
-LEVELS = ["intern", "junior", "mid", "senior", "lead", "head"]
+LEVELS = ["intern", "junior", "mid", "senior", "lead", "head", "founding"]
 _ART_DIRECTOR_RE = re.compile(
     r"\b(?:art\s+director|director(?:a)?\s+de\s+arte|directeur\s+artistique|"
     r"directrice\s+artistique|art\s+direct(?:ion|ing))\b", re.I)
 _LEVEL_RULES = [  # checked in this order; the first match wins
+    ("founding", r"founding|founder\w*|first\s+(?:\w+\s+)?(?:designer|design\s+hire|creative\s+hire)|"
+                 r"design(?:er)?\s+#\s*1|employee\s+#?\s*\d{1,2}|0\s*(?:to|-|→|->)\s*1|"
+                 r"fundador\w*|primer(?:a|o)?\s+dise[ñn]ador\w*"),
     ("intern", r"intern|internship|becari[oa]|pr[aá]cticas|practicante|trainee|apprentice\w*|"
                r"aprendiz|werkstudent\w*|working\s+student|stagiaire|tirocinio|stagista|"
                r"praktikant\w*|praktikum|graduate|new\s+grad|student|estudiante|beca"),
@@ -344,6 +347,7 @@ def fetch_details(f: "Fetcher", job: "Job") -> tuple[str, str, bool]:
             for j in jsonld_jobs(soup, job.url, job.company):
                 is_ad = True
                 loc = loc or j.location
+                job.posted = job.posted or j.posted
                 if j.description and len(text) < 200:
                     text = j.description
             for t in soup(["nav", "footer", "header", "script", "style", "noscript", "template", "form"]):
@@ -465,6 +469,7 @@ class Job:
     description: str = field(default="", repr=False)  # plain text, used for the language check
     desc_url: str = field(default="", repr=False)     # JSON endpoint with the description, if any
     language: str = ""
+    posted: str = ""   # date the ad was published (YYYY-MM-DD), when the job board says
 
 
 @dataclass
@@ -685,6 +690,30 @@ def _desc(*parts, limit=6000) -> str:
     return clean(" ".join(strip_html(p) for p in parts if p))[:limit]
 
 
+def _date(v) -> str:
+    """Publication date from a job board as YYYY-MM-DD: ISO strings, epoch milliseconds,
+    or Workday's "Posted 3 Days Ago"."""
+    if v in (None, "", 0):
+        return ""
+    try:
+        if isinstance(v, (int, float)) or (isinstance(v, str) and v.isdigit()):
+            n = float(v)
+            return datetime.utcfromtimestamp(n / 1000 if n > 1e11 else n).date().isoformat()
+        v = str(v).strip()
+        m = re.search(r"(\d{4}-\d{2}-\d{2})", v)
+        if m:
+            return m.group(1)
+        m = re.search(r"posted\s+(today|yesterday|(\d+)\+?\s+days?\s+ago)", v, re.I)
+        if m:
+            days = 0 if m.group(1).lower() == "today" else 1 if m.group(1).lower() == "yesterday" \
+                else int(m.group(2))
+            from datetime import timedelta
+            return (datetime.utcnow().date() - timedelta(days=days)).isoformat()
+    except (ValueError, OverflowError, OSError):
+        pass
+    return ""
+
+
 def _loc(*parts) -> str:
     return ", ".join(clean(p) for p in parts if clean(p))
 
@@ -698,7 +727,8 @@ def ats_greenhouse(f: Fetcher, t, extra):
             return [Job("", clean(j.get("title")), j.get("absolute_url") or "",
                         _loc((j.get("location") or {}).get("name")),
                         clean(", ".join(x.get("name", "") for x in (j.get("departments") or []))),
-                        "greenhouse", description=_desc(j.get("content")))
+                        "greenhouse", description=_desc(j.get("content")),
+                        posted=_date(j.get("first_published")))
                     for j in d["jobs"]]
     return None
 
@@ -718,7 +748,8 @@ def ats_lever(f, t, extra):
         out.append(Job("", clean(j.get("text")), j.get("hostedUrl") or "", loc,
                        clean(cat.get("team") or cat.get("department")), "lever",
                        description=_desc(j.get("descriptionPlain") or j.get("description"), lists,
-                                         j.get("additionalPlain"))))
+                                         j.get("additionalPlain")),
+                       posted=_date(j.get("createdAt"))))
     return out
 
 
@@ -733,7 +764,8 @@ def ats_ashby(f, t, extra):
             loc = _loc(loc, "Remote")
         out.append(Job("", clean(j.get("title")), j.get("jobUrl") or j.get("applyUrl") or "",
                        loc, clean(j.get("department") or j.get("team")), "ashby",
-                       description=_desc(j.get("descriptionPlain") or j.get("descriptionHtml"))))
+                       description=_desc(j.get("descriptionPlain") or j.get("descriptionHtml")),
+                       posted=_date(j.get("publishedAt") or j.get("publishedDate"))))
     return out
 
 
@@ -748,6 +780,7 @@ def ats_workable(f, t, extra):
         loc = _loc(j.get("city"), j.get("country"), "Remote" if j.get("telecommuting") else "")
         out.append(Job("", clean(j.get("title")), url, loc, clean(j.get("department")), "workable",
                        description=_desc(j.get("description")),
+                       posted=_date(j.get("published_on") or j.get("created_at")),
                        desc_url=(f"https://apply.workable.com/api/v2/accounts/{t}/jobs/{j['shortcode']}"
                                  if j.get("shortcode") else "")))
     return out
@@ -760,7 +793,8 @@ def ats_recruitee(f, t, extra):
     return [Job("", clean(j.get("title")), j.get("careers_url") or j.get("url") or "",
                 clean(j.get("location")) or _loc(j.get("city"), j.get("country")),
                 clean(j.get("department")), "recruitee",
-                description=_desc(j.get("description"), j.get("requirements"))) for j in d["offers"]]
+                description=_desc(j.get("description"), j.get("requirements")),
+                posted=_date(j.get("published_at") or j.get("created_at"))) for j in d["offers"]]
 
 
 def ats_personio(f, t, extra):
@@ -781,7 +815,7 @@ def ats_personio(f, t, extra):
             out.append(Job("", clean(p.findtext("name")),
                            f"https://{t}.jobs.personio.{tld}/job/{pid}" if pid else "",
                            clean(p.findtext("office")), clean(p.findtext("department")), "personio",
-                           description=_desc(*texts)))
+                           description=_desc(*texts), posted=_date(p.findtext("createdAt"))))
         return out
     return None
 
@@ -797,6 +831,7 @@ def ats_smartrecruiters(f, t, extra):
             out.append(Job("", clean(j.get("name")), f"https://jobs.smartrecruiters.com/{t}/{j.get('id')}",
                            _loc(loc.get("city"), loc.get("country"), "Remote" if loc.get("remote") else ""),
                            clean((j.get("department") or {}).get("label")), "smartrecruiters",
+                           posted=_date(j.get("releasedDate")),
                            desc_url=f"https://api.smartrecruiters.com/v1/companies/{t}/postings/{j.get('id')}"))
         offset += 100
         if offset >= int(d.get("totalFound") or 0) or offset >= 2000 or not d["content"]:
@@ -828,7 +863,8 @@ def ats_breezy(f, t, extra):
         out.append(Job("", clean(j.get("name")), j.get("url") or "",
                        clean(loc.get("name") if isinstance(loc, dict) else loc),
                        clean(dept.get("name") if isinstance(dept, dict) else dept), "breezy",
-                       description=_desc(j.get("description"))))
+                       description=_desc(j.get("description")),
+                       posted=_date(j.get("published_date") or j.get("creation_date"))))
     return out
 
 
@@ -853,6 +889,7 @@ def ats_workday(f, t, extra):
                 seen.add(path)
                 out.append(Job("", clean(j.get("title")), f"{host}/{site}{path}",
                                clean(j.get("locationsText")), "", "workday",
+                               posted=_date(j.get("postedOn")),
                                desc_url=f"{host}/wday/cxs/{t}/{site}{path}"))
             if len(posts) < 20:
                 break
@@ -1053,7 +1090,8 @@ def jsonld_jobs(soup, page_url, company) -> list[Job]:
                 org = o.get("hiringOrganization") or {}
                 out.append(Job(company, title, str(o.get("url") or page_url), _jsonld_location(o),
                                clean(org.get("department") if isinstance(org, dict) else ""), "schema.org",
-                               description=_desc(o.get("description"))))
+                               description=_desc(o.get("description")),
+                               posted=_date(o.get("datePosted"))))
     return out
 
 
@@ -1410,22 +1448,34 @@ def job_key(j: Job) -> str:
     return f"{j.company}|{norm_title(j.title)}|{norm_url(j.url) if j.url else ''}"
 
 
+def _pretty_date(iso: str) -> str:
+    try:
+        d = datetime.fromisoformat(iso[:10])
+    except ValueError:
+        return iso
+    return f"{d.day} {d:%b}" + ("" if d.year == datetime.now().year else f" {d.year}")
+
+
 def write_report(path: Path, rows, statuses, started, title="Design vacancies", back_link=None):
     e = htmllib.escape
     new = sum(1 for r in rows if r["new"])
     cards = []
     for r in rows:
-        lvl = r.get("level", "")
-        meta = " · ".join(x for x in (lvl.capitalize() if lvl and lvl != "unstated" else "",
-                                     r["location"], r["department"]) if x)
+        lvl = r.get("level", "") or "unstated"
+        lvl_label = "Level not stated" if lvl == "unstated" else lvl.capitalize()
+        meta = " · ".join(x for x in (lvl_label, r["location"], r["department"]) if x)
         since = r["first_seen"][:10]
+        when = (f"Posted {_pretty_date(r['posted'])}" if r.get("posted")
+                else f"Found {_pretty_date(since)}")
         search = e(" ".join([r["company"], r["title"], r.get("level", ""), r["location"],
                              r["department"]]).lower())
         cards.append(
             f'<a class="job{" new" if r["new"] else ""}" data-new="{1 if r["new"] else 0}" data-s="{search}" '
+            f'data-level="{e(lvl)}" '
             f'href="{e(r["url"])}" target="_blank" rel="noopener">'
             f'<div class="top"><span class="co">{e(r["company"])}</span>'
-            f'{"<span class=badge>NEW</span>" if r["new"] else f"<span class=since>since {e(since)}</span>"}</div>'
+            f'<span class=right>{"<span class=badge>NEW</span> " if r["new"] else ""}'
+            f'<span class=since>{e(when)}</span></span></div>'
             f'<div class="title">{e(r["title"])}</div><div class="meta">{e(meta)}</div></a>')
     manual = [s for s in statuses if s.note]
     manual_rows = "".join(
@@ -1449,16 +1499,21 @@ h1{{font-size:24px;margin:4px 0}} .sub{{color:#78716c;margin-bottom:14px;font-si
 .job.new{{border-left:4px solid #16a34a}} .top{{display:flex;justify-content:space-between;align-items:center;gap:8px}}
 .co{{font-size:13px;color:#57534e;font-weight:600;text-transform:uppercase;letter-spacing:.03em}}
 .badge{{font-size:11px;background:#dcfce7;color:#166534;padding:2px 8px;border-radius:99px;font-weight:700}}
-.since{{font-size:12px;color:#a8a29e}}
+.since{{font-size:12px;color:#78716c;white-space:nowrap}} .right{{display:flex;gap:6px;align-items:center}}
 .title{{font-size:17px;font-weight:600;margin:4px 0 2px}} .meta{{font-size:13px;color:#78716c}}
 h2{{font-size:18px;margin-top:32px}} ul{{padding-left:18px}} li{{margin:8px 0}} li span{{color:#78716c;font-size:13px}}
 #none{{color:#78716c;display:none}}
+.chips{{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch}}
+.chips button{{font-size:13px;padding:6px 11px;border:1px solid #d6d3d1;border-radius:99px;background:#fff;color:#44403c;white-space:nowrap}}
+.chips button.on{{background:#1c1917;color:#fff;border-color:#1c1917}}
 </style></head><body>
 {back}
 <h1>{e(title)}</h1>
 <div class="sub">{len(rows)} roles at {len({r['company'] for r in rows})} companies · {new} new · {len(statuses)} sites checked · updated {started:%d %b %Y %H:%M}</div>
 <div class="bar"><input id="q" type="search" placeholder="Filter: senior, madrid, ux…" autocomplete="off">
 <button id="nw" type="button">New only</button></div>
+<div class="chips" id="lv"><button class="on" data-l="">All levels</button><button data-l="senior">Senior</button>
+<button data-l="mid">Mid</button><button data-l="unstated">Not stated</button><button data-l="founding">Founding</button></div>
 <div id="list">{''.join(cards) or '<p>No design roles found this run.</p>'}</div>
 <p id="none">No roles match.</p>
 <h2>Worth checking by hand ({len(manual)})</h2>
@@ -1466,9 +1521,11 @@ h2{{font-size:18px;margin-top:32px}} ul{{padding-left:18px}} li{{margin:8px 0}} 
 <ul>{manual_rows or '<li>None</li>'}</ul>
 <script>
 const q=document.getElementById('q'),nw=document.getElementById('nw'),jobs=[...document.querySelectorAll('.job')];
-let onlyNew=false;
+let onlyNew=false,level='';
+document.querySelectorAll('#lv button').forEach(b=>b.addEventListener('click',()=>{{
+ document.querySelectorAll('#lv button').forEach(x=>x.classList.remove('on'));b.classList.add('on');level=b.dataset.l;apply();}}));
 function apply(){{const t=q.value.trim().toLowerCase().split(/\\s+/).filter(Boolean);let n=0;
- for(const j of jobs){{const ok=(!onlyNew||j.dataset.new==='1')&&t.every(w=>j.dataset.s.includes(w));j.style.display=ok?'':'none';if(ok)n++;}}
+ for(const j of jobs){{const ok=(!onlyNew||j.dataset.new==='1')&&(!level||j.dataset.level===level)&&t.every(w=>j.dataset.s.includes(w));j.style.display=ok?'':'none';if(ok)n++;}}
  document.getElementById('none').style.display=(jobs.length&&!n)?'block':'none';}}
 q.addEventListener('input',apply);
 nw.addEventListener('click',()=>{{onlyNew=!onlyNew;nw.classList.toggle('on',onlyNew);apply();}});
@@ -1498,7 +1555,7 @@ def main(argv=None):
     ap.add_argument("--back-link", help="optional link shown at the top of the report (e.g. ../)")
     ap.add_argument("--state", help="file that remembers jobs between runs (default: OUT/seen_jobs.json)")
     ap.add_argument("--tz", default="Europe/Madrid", help="time zone for dates in the report")
-    ap.add_argument("--levels", default="mid,senior",
+    ap.add_argument("--levels", default="mid,senior,founding",
                     help="seniority to keep, comma-separated from: intern, junior, mid, senior, lead, "
                          "head, or 'all' (default: mid,senior; titles with no level count as mid)")
     ap.add_argument("--languages", default="en",
@@ -1640,10 +1697,14 @@ def main(argv=None):
                          "level": job_level(j.title), **asdict(j)})
             seen.setdefault(k, now)
     state_path.write_text(json.dumps(seen, indent=1, ensure_ascii=False), encoding="utf-8")
-    rows.sort(key=lambda r: (not r["new"], r["company"].lower(), r["title"].lower()))
+    # Newest first: new this run on top, then by publication date (or first-seen date).
+    rows.sort(key=lambda r: (not r["new"], r.get("posted") or r["first_seen"][:10],
+                             r["company"].lower()), reverse=False)
+    rows.sort(key=lambda r: r.get("posted") or r["first_seen"][:10], reverse=True)
+    rows.sort(key=lambda r: not r["new"])
 
     with open(out / "design_jobs.csv", "w", newline="", encoding="utf-8-sig") as fh:
-        w = csv.DictWriter(fh, fieldnames=["new", "first_seen", "company", "title", "level",
+        w = csv.DictWriter(fh, fieldnames=["new", "posted", "first_seen", "company", "title", "level",
                                            "language", "location", "department", "source", "url"],
                            extrasaction="ignore")
         w.writeheader()
