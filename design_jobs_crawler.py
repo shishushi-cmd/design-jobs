@@ -1256,7 +1256,7 @@ class Crawler:
         if res is None:
             self.add_probed_boards(ctx, website)
             jobs, st = self.finish(ctx, st)
-            if not ctx.ats_jobs:
+            if st.listings_seen == 0:
                 st.note = "website blocked the crawler and no job board was found - check by hand"
             return jobs, st
         final, html = res
