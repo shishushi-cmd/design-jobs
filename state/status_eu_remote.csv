@@ -1,7 +1,7 @@
 ﻿company,website,careers_pages,ats,listings_seen,design_jobs,note
 10Clouds,https://10clouds.com/careers/,https://10clouds.com/careers/,,0,0,
 10up,https://10up.com/careers/,https://10up.com/careers/,,0,0,"careers page found, but its listings could not be read - check by hand"
-1Password,https://1password.com/careers,,ashby:1password,71,0,
+1Password,https://1password.com/careers,,ashby:1password,72,0,
 360Learning,https://360learning.com/careers/,,lever:360learning,41,0,
 37signals,https://37signals.com,https://37signals.com/jobs,,1,0,
 Agile Lab,https://www.agilelab.it,https://careers.agilelab.it/jobs,teamtailor:agilelab,15,0,
@@ -84,7 +84,7 @@ Gumroad,https://gumroad.com,https://gumroad.com/gumclaw,,0,0,"careers page found
 Hack The Box,https://www.hackthebox.com,,workable:hack-the-box-ltd,35,0,
 HashiCorp (IBM),https://www.hashicorp.com/careers,,,0,0,website blocked the crawler and no job board was found - check by hand
 Help Scout,https://www.helpscout.com/company/careers/,,ashby:helpscout,7,0,
-Hims & Hers,https://www.hims.com/careers-professionals,,,0,0,website blocked the crawler and no job board was found - check by hand
+Hims & Hers,https://www.hims.com/careers-professionals,,greenhouse:himshers,0,0,"careers page found, but its listings could not be read - check by hand"
 Hotjar (Contentsquare),https://careers.hotjar.com,https://contentsquare.com/careers/ | https://contentsquare.com/customers/,lever:contentsquare,30,0,
 Hubstaff,https://hubstaff.com/jobs,https://hubstaff.com/jobs | https://hubstaff.com/features | https://hubstaff.com/integrations | https://hubstaff.com/solutions,,0,0,"careers page found, but its listings could not be read - check by hand"
 Hugging Face,https://apply.workable.com/huggingface/,,workable:huggingface,9,0,
@@ -98,8 +98,8 @@ Katana,https://katanamrp.com/careers/,,ashby:katana,1,0,
 Kayzen,https://kayzen.io,,greenhouse:kayzen,12,0,
 Kinsta,https://kinsta.com/careers/,,smartrecruiters:kinsta,1,0,
 Kit (ConvertKit),https://kit.com/careers,,ashby:kit,9,0,
-Kraken,https://www.kraken.com/careers,https://www.kraken.com/careers,,8,0,
-Linear,https://linear.app/careers,,ashby:linear,31,1,
+Kraken,https://www.kraken.com/careers,,ashby:kraken.com,46,1,
+Linear,https://linear.app/careers,,ashby:linear,31,2,
 Linux Foundation,https://www.linuxfoundation.org/about/careers,https://www.linuxfoundation.org/careers | https://www.linuxfoundation.org/projects | https://careers.linuxfoundation.org/,,6,0,
 Lokalise,https://lokalise.com/careers,,greenhouse:lokalise,4,0,
 LottieFiles,https://lottiefiles.com/careers,,bamboohr:lottiefiles,2,0,
@@ -158,7 +158,7 @@ RobCo,https://www.rob.co,,ashby:robco,33,0,
 Samsara (remote roles),https://www.samsara.com/company/careers,,greenhouse:samsara,298,0,
 Sanity (remote roles),https://www.sanity.io/careers,,ashby:sanity,34,0,
 Secfix,https://www.secfix.com/careers,,ashby:secfix,18,0,
-Semrush (remote roles),https://www.semrush.com/careers/,https://careers.semrush.com/ | https://careers.semrush.com/jobs/,workday:semrush,10,0,
+Semrush (remote roles),https://www.semrush.com/careers/,https://careers.semrush.com/ | https://careers.semrush.com/jobs/,workday:semrush,7,0,
 SerpApi,https://serpapi.com/team,https://serpapi.com/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
 Shopify,https://www.shopify.com/careers,https://www.shopify.com/careers,,54,0,
 Siena AI,https://siena.cx,,ashby:siena,6,0,
