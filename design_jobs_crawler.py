@@ -1309,18 +1309,55 @@ CLOSED_RE = re.compile(
     r"ya\s+no\s+(?:est[aá]\s+disponible|acepta)", re.I)
 
 
-def saved_link_job(f: "Fetcher", url: str) -> "Job | None":
-    """A job link saved by hand (e.g. found on LinkedIn): kept while the ad is still open."""
+_GENERIC_TITLE_RE = re.compile(r"^\s*(?:jobs?|careers?|open\s+(?:positions|roles)|join\s+us)\b|\bjobs\s+at\b", re.I)
+
+
+def _next_data_job(soup) -> dict:
+    """Job fields from a Next.js page's embedded data (title, location), if any."""
+    tag = soup.find("script", id="__NEXT_DATA__")
+    if not tag:
+        return {}
+    try:
+        data = json.loads(tag.string or tag.get_text() or "")
+    except (ValueError, TypeError):
+        return {}
+    for o in _walk(data):
+        title = o.get("jobTitle") or (o.get("title") if ("officeLocations" in o or "location" in o) else None)
+        if isinstance(title, str) and title.strip():
+            locs = o.get("officeLocations") or o.get("locations") or o.get("location") or []
+            if isinstance(locs, list):
+                loc = ", ".join((x.get("title") or x.get("name") or "") if isinstance(x, dict) else str(x)
+                                for x in locs)
+            else:
+                loc = str(locs.get("name", "")) if isinstance(locs, dict) else str(locs)
+            remote = o.get("availableAsRemoteInDefaultCountries") or o.get("isRemote")
+            return {"title": clean(title), "location": _loc(loc, "Remote" if remote else "")}
+    return {}
+
+
+def saved_link_job(f: "Fetcher", url: str, title: str = "", company: str = "",
+                   location: str = "") -> "Job | None":
+    """A job link saved by hand (e.g. found on LinkedIn): kept while the ad is still open.
+    Title, company and location can be given in saved_jobs.csv; otherwise read from the page."""
     res = f.get_html(url, check_robots=False)
     if res is None:
         return None
     final, html = res
     soup = BeautifulSoup(html, PARSER)
     host = urlparse(final).hostname or ""
+    page_title = clean(soup.title.get_text(" ")) if soup.title else ""
     site = soup.find("meta", property="og:site_name")
-    company = clean(site.get("content")) if site and site.get("content") else \
-        site_root(host).split(".")[0].replace("-", " ").title()
+    if not company:
+        if site and site.get("content"):
+            company = clean(site.get("content"))
+        else:
+            m = re.search(r"\bjobs?\s+at\s+(.+)$|[|\-–]\s*([^|\-–]+)$", page_title, re.I)
+            company = clean((m.group(1) or m.group(2)) if m else "") or \
+                site_root(host).split(".")[0].replace("-", " ").title()
     found = jsonld_jobs(soup, final, company)
+    nd = _next_data_job(soup)
+    og = soup.find("meta", property="og:title")
+    h1 = clean(soup.h1.get_text(" ")) if soup.h1 else ""
     for t in soup(["script", "style", "noscript", "template", "nav", "footer"]):
         t.decompose()
     text = clean(soup.get_text(" "))
@@ -1329,12 +1366,17 @@ def saved_link_job(f: "Fetcher", url: str) -> "Job | None":
     if found:
         j = found[0]
     else:
-        og = soup.find("meta", property="og:title")
-        title = (og.get("content") if og else "") or (soup.h1.get_text(" ") if soup.h1 else "") \
-            or (soup.title.get_text(" ") if soup.title else url)
-        j = Job(company, clean(title).split(" | ")[0], final, "", "", "saved-link",
-                description=text[:6000])
-    j.url = url.split("?utm_")[0].split("&utm_")[0]
+        candidates = [nd.get("title", ""), h1, clean(og.get("content")) if og else "",
+                      page_title.split(" | ")[0]]
+        best = next((c for c in candidates if c and not _GENERIC_TITLE_RE.search(c)), "")
+        j = Job(company, best or "Saved job (open the link)", final, nd.get("location", ""), "",
+                "saved-link", description=text[:6000])
+    if title:
+        j.title = title
+    if location:
+        j.location = location
+    j.company = company or j.company
+    j.url = re.sub(r"[?&]utm_[^&]*", "", url).rstrip("?&")
     j.source = "saved-link"
     j.language = detect_language(j.description, j.title)
     return j
@@ -2051,11 +2093,13 @@ def main(argv=None):
         links = []
         for row in csv.DictReader(open(args.saved, encoding="utf-8-sig")):
             lst = (row.get("list") or "both").strip().lower()
-            if row.get("url", "").startswith("http") and lst in ("both", "any", want):
-                links.append(row["url"].strip())
+            if (row.get("url") or "").startswith("http") and lst in ("both", "any", want):
+                links.append(row)
         if links:
             log(f"Checking {len(links)} saved job links...")
-            saved = [j for j in (saved_link_job(Fetcher(args.delay, args.timeout, args.user_agent), u) for u in links) if j]
+            saved = [j for j in (saved_link_job(Fetcher(args.delay, args.timeout, args.user_agent), row["url"].strip(),
+                                  (row.get("title") or "").strip(), (row.get("company") or "").strip(),
+                                  (row.get("location") or "").strip()) for row in links) if j]
             st = Status("Saved links", args.saved, listings_seen=len(links), design_jobs=len(saved))
             companies = list(companies) + [("Saved links", args.saved)]
             results["Saved links"] = (saved, st)

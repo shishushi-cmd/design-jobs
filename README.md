@@ -37,6 +37,8 @@ Some roles are only reachable from a link, like a LinkedIn ad that points to a p
 2. Add a line: the job's link, a comma, then `spain`, `eu` or `both`. Example: `https://jobs.example.com/positions/123,spain`
 3. Tap **Commit changes**.
 
+The title, company and location are read from the job page. If one comes out wrong, the file also accepts the optional columns `title`, `company` and `location` to set them by hand.
+
 From the next run the role is listed (company "Saved links") as long as its page is still open. Once the page says applications are closed, it disappears.
 
 ## Remote-job feeds
