@@ -1622,6 +1622,10 @@ def main(argv=None):
                     help="keep only ads written in these languages, judged from the job description "
                          "(comma-separated codes: en, es, ca, de, fr, it, nl, pt; or 'all'). "
                          "Bilingual ads count for both; ads whose language can't be told are kept.")
+    ap.add_argument("--max-age-days", type=int, default=45,
+                    help="hide roles published more than this many days ago (default 45, about 1.5 months). "
+                         "Undated roles from a company's live job board are kept (those boards only list "
+                         "open jobs); undated roles found as website links are hidden.")
     ap.add_argument("--extra-keywords", help='regex alternatives to count as design, e.g. "visual|brand"')
     ap.add_argument("--exclude", help='regex alternatives to drop, e.g. "intern|junior"')
     ap.add_argument("--render-minutes", type=float, default=25.0,
@@ -1766,9 +1770,23 @@ def main(argv=None):
     except (OSError, ValueError):
         seen = {}
     now = started.isoformat(timespec="seconds")
+    from datetime import timedelta
+    cutoff = (started - timedelta(days=args.max_age_days)).date().isoformat() if args.max_age_days else ""
+
+    def fresh(j: Job) -> bool:
+        if not cutoff:
+            return True
+        if j.posted:
+            return j.posted >= cutoff
+        return SOURCE_RANK.get(j.source, 0) == 0   # undated: only if it's on a live job board
+
     rows, statuses = [], []
+    old = 0
     for name, _ in companies:
         jobs, st = results[name]
+        kept = [j for j in jobs if fresh(j)]
+        old += len(jobs) - len(kept)
+        jobs = kept
         st.design_jobs = len(jobs)
         statuses.append(st)
         for j in jobs:
@@ -1777,11 +1795,10 @@ def main(argv=None):
                          "level": job_level(j.title), **asdict(j)})
             seen.setdefault(k, now)
     state_path.write_text(json.dumps(seen, indent=1, ensure_ascii=False), encoding="utf-8")
-    # Newest first: new this run on top, then by publication date (or first-seen date).
-    rows.sort(key=lambda r: (not r["new"], r.get("posted") or r["first_seen"][:10],
-                             r["company"].lower()), reverse=False)
-    rows.sort(key=lambda r: r.get("posted") or r["first_seen"][:10], reverse=True)
-    rows.sort(key=lambda r: not r["new"])
+    if old:
+        log(f"Hid {old} roles published more than {args.max_age_days} days ago (or undated website links)")
+    # Newest first by publication date; undated roles (from live job boards) at the end.
+    rows.sort(key=lambda r: (r.get("posted") or "", r["first_seen"]), reverse=True)
 
     with open(out / "design_jobs.csv", "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.DictWriter(fh, fieldnames=["new", "posted", "first_seen", "company", "title", "level",
