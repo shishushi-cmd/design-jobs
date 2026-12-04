@@ -427,6 +427,7 @@ ATS_PATTERNS = [
     ("homerun", re.compile(r"//" + _T + r"\.homerun\.co")),
     ("jobvite", re.compile(r"jobs\.jobvite\.com/" + _T)),
     ("pinpoint", re.compile(r"//" + _T + r"\.pinpointhq\.com")),
+    ("talentclue", re.compile(r"talentclue\.com/jswidget-ajax/jswidget/(?:jobs|settings)/([0-9a-f]{32})")),
 ]
 BAD_TOKENS = {"embed", "api", "v1", "js", "static", "assets", "www", "jobs", "careers", "apply",
               "app", "cdn", "images", "img", "css", "widget", "widgets", "wday", "boards",
@@ -504,6 +505,7 @@ class Ctx:
     schema_count: int = 0
     feed_ok: bool = False       # a job-board feed answered (even with zero openings)
     no_openings: bool = False   # a careers page says there are no open roles right now
+    rendered: bool = False      # pages came from a real browser (JavaScript has run)
     visited: set = field(default_factory=set)
 
 
@@ -670,7 +672,7 @@ def detect_ats(text: str) -> list[tuple[str, str, str]]:
         for m in rx.finditer(text):
             if name == "workday":
                 tenant, wd, site = m.group(1), m.group(2), m.group(3)
-                if tenant.lower() in BAD_TOKENS or site.lower() in BAD_TOKENS:
+                if tenant.lower() in BAD_TOKENS or site.lower() in ("wday", "cxs", "login"):
                     continue
                 hits.append(("workday", tenant, f"{wd}/{site}"))
                 continue
@@ -922,6 +924,44 @@ def ats_workday(f, t, extra):
     return out
 
 
+def ats_talentclue(f, t, extra):
+    """TalentClue job widget (e.g. Decathlon Spain): the widget's own JSON feed."""
+    import base64
+    out, seen = [], set()
+    for page in range(1, 80):
+        q = {"op": page, "position": [], "cdef": "362", "subs": "1", "lang": "es", "industry": [],
+             "department": [], "contract": False, "countries": None, "provinces": [],
+             "includeOnlyClosedJobs": False, "closedJobsOfTheLastMonths": "12",
+             "showArchivedJobs": False}
+        b64 = base64.b64encode(json.dumps(q, separators=(",", ":")).encode()).decode()
+        r = f.request("POST", f"https://api.talentclue.com/jswidget-ajax/jswidget/jobs/{t}/{b64}",
+                      headers={"Accept": "application/json"})
+        try:
+            d = r.json() if r is not None and r.ok else None
+        except ValueError:
+            d = None
+        jobs = (d or {}).get("jobs") if isinstance(d, dict) else None
+        if not isinstance(jobs, dict) or not jobs:
+            break
+        new = [k for k in jobs if k not in seen]
+        if not new:
+            break
+        for k in new:
+            seen.add(k)
+            j = jobs[k]
+            if str(j.get("is_archived")) == "1":
+                continue
+            posted = ""
+            if j.get("post_date_timestamp"):
+                posted = _date(int(j["post_date_timestamp"]) * 1000)
+            out.append(Job("", clean(j.get("title")), j.get("url") or "",
+                           _loc(j.get("city"), j.get("province_label"), j.get("country_label"),
+                                "Remote" if "remot" in str(j.get("work_modality", "")).lower() else ""),
+                           clean(j.get("department") or j.get("discipline_label")), "talentclue",
+                           posted=posted))
+    return out if seen else None
+
+
 def ats_pinpoint(f, t, extra):
     d = f.get_json(f"https://{t}.pinpointhq.com/postings.json")
     items = d.get("data") if isinstance(d, dict) else None
@@ -947,7 +987,7 @@ ATS_HANDLERS = {
     "greenhouse": ats_greenhouse, "lever": ats_lever, "ashby": ats_ashby,
     "workable": ats_workable, "recruitee": ats_recruitee, "personio": ats_personio,
     "smartrecruiters": ats_smartrecruiters, "bamboohr": ats_bamboohr, "breezy": ats_breezy,
-    "workday": ats_workday, "pinpoint": ats_pinpoint,
+    "workday": ats_workday, "pinpoint": ats_pinpoint, "talentclue": ats_talentclue,
 }
 
 
@@ -1261,7 +1301,9 @@ class Crawler:
         for hit in detect_ats(html):
             ctx.ats.setdefault(hit, url)
         soup = BeautifulSoup(html, PARSER)
-        if depth >= 1 and NO_OPENINGS_RE.search(soup.get_text(" ", strip=True)[:20000]):
+        # Only trust "no open jobs" once JavaScript has run: many job apps show that
+        # placeholder until their list loads.
+        if ctx.rendered and depth >= 1 and NO_OPENINGS_RE.search(soup.get_text(" ", strip=True)[:20000]):
             ctx.no_openings = True
         links = career_links(soup, url, ctx.root, depth)
         sj = jsonld_jobs(soup, url, ctx.company)
@@ -1447,7 +1489,7 @@ def render_pass(crawler: Crawler, items, results, log, budget_minutes: float = 2
                     break
                 with lock:
                     jobs, st = results[name]
-                ctx = Ctx(name, site_root(urlparse(website).hostname))
+                ctx = Ctx(name, site_root(urlparse(website).hostname), rendered=True)
                 targets = [u for u in st.careers_pages.split(" | ") if u]
                 try:
                     if not targets:
