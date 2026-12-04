@@ -1,6 +1,6 @@
 ﻿company,website,careers_pages,ats,listings_seen,design_jobs,note
 10Clouds,https://10clouds.com/careers/,https://10clouds.com/careers/,,0,0,
-10up,https://10up.com/careers/,https://10up.com/careers/,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+10up,https://10up.com/careers/,https://10up.com/careers/,,0,0,"careers page found, but its listings could not be read - check by hand"
 1Password,https://1password.com/careers,,ashby:1password,71,0,
 360Learning,https://360learning.com/careers/,,lever:360learning,41,0,
 37signals,https://37signals.com,https://37signals.com/jobs,,1,0,
@@ -12,13 +12,13 @@ Appfire,https://appfire.com/careers,,greenhouse:appfire,13,0,
 Atlassian,https://www.atlassian.com/company/careers,https://www.atlassian.com/company/careers | https://www.atlassian.com/software | https://www.atlassian.com/company/careers/all-jobs | https://www.atlassian.com/company/careers/all-jobs?team=Product%20Management&location=&search= | https://www.atlassian.com/company/careers/all-jobs?team=Support&location=&search= | https://www.atlassian.com/company/careers/all-jobs?team=Engineering%2CIT%2CSecurity%2CSite%20Reliability%20Engineering&location=&search= | https://www.atlassian.com/company/careers/all-jobs?team=Design%2CProduct%20Management&location=&search=,,1070,0,
 Automattic,https://automattic.com/work-with-us/,https://automattic.com/work-with-us/ | https://automattic.com/work-with-us/jobs/,,11,0,
 Axelera AI,https://axelera.ai,,ashby:axelera,18,0,
-Balsamiq,https://balsamiq.com/company/careers/,https://balsamiq.com/company/,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Balsamiq,https://balsamiq.com/company/careers/,https://balsamiq.com/company/,,0,0,"careers page found, but its listings could not be read - check by hand"
 Bending Spoons,https://jobs.bendingspoons.com,https://jobs.bendingspoons.com/,,0,0,
 Bird (MessageBird),https://bird.com/careers,,greenhouse:bird,1,0,
 Bitrefill,https://www.bitrefill.com,https://careers.bitrefill.com/jobs,teamtailor:bitrefill,9,0,
 Bitrise,https://bitrise.io,https://bitrise.io/careers | https://bitrise.io/platform/devops/build-platform,,1,0,
 Bitwarden,https://bitwarden.com/careers/,,greenhouse:bitwarden,38,0,
-Black Forest Labs,https://bfl.ai/careers,https://bfl.ai/careers,ashby:black-forest-labs,21,0,(rendered)
+Black Forest Labs,https://bfl.ai/careers,https://bfl.ai/careers,ashby:black-forest-labs,21,0,
 "Block (Square, Cash App)",https://block.xyz/careers,,greenhouse:block,181,0,
 Boldare,https://www.boldare.com/career/,,breezy:boldare,5,0,
 Bolt (remote roles),https://bolt.eu/en/careers/,https://bolt.eu/en/careers/ | https://bolt.eu/en/careers/positions/,,57,0,
@@ -32,8 +32,8 @@ Camunda,https://camunda.com/careers/,,ashby:camunda,53,0,
 Canonical,https://canonical.com/careers,,greenhouse:canonical,318,0,
 CAST AI,https://cast.ai/careers/,https://cast.ai/careers/,,44,0,
 Chainguard,https://www.chainguard.dev/careers,,greenhouse:chainguard,103,0,
-Chainlink Labs,https://chainlinklabs.com/careers,https://jobs.ashbyhq.com/chainlink-labs,ashby:chainlink-labs,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
-ChartMogul,https://chartmogul.com/jobs/,https://chartmogul.com/jobs/,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Chainlink Labs,https://chainlinklabs.com/careers,https://jobs.ashbyhq.com/chainlink-labs,ashby:chainlink-labs,0,0,"careers page found, but its listings could not be read - check by hand"
+ChartMogul,https://chartmogul.com/jobs/,https://chartmogul.com/jobs/,,0,0,"careers page found, but its listings could not be read - check by hand"
 Chili Piper,https://www.chilipiper.com/careers,,ashby:chilipiper,4,0,
 CircleCI,https://circleci.com/careers/,,greenhouse:circleci,14,0,
 ClickHouse,https://clickhouse.com/company/careers,,ashby:clickhouse,215,0,
@@ -55,9 +55,9 @@ DataCamp,https://www.datacamp.com/jobs,,greenhouse:datacamp,40,0,
 Datadog (remote roles),https://careers.datadoghq.com/remote/,,greenhouse:datadog,392,0,
 Deblock,https://deblock.com,,workable:deblock,25,0,
 Deel,https://jobs.ashbyhq.com/deel,,ashby:Deel,0,0,
-Discourse,https://www.discourse.org/jobs,https://www.discourse.org/jobs,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Discourse,https://www.discourse.org/jobs,https://www.discourse.org/jobs,,0,0,"careers page found, but its listings could not be read - check by hand"
 Docker,https://www.docker.com/careers/,,ashby:docker,46,0,
-Doist (Todoist),https://doist.com/careers,https://www.todoist.com/careers,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Doist (Todoist),https://www.todoist.com/careers,https://www.todoist.com/careers,,1,0,
 DoiT,https://www.doit.com/careers/,,ashby:doit,1020,0,
 Dribbble,https://dribbble.com/about,,bamboohr:dribbble,0,0,
 Dropbox,https://jobs.dropbox.com,,greenhouse:dropbox,76,0,
@@ -70,23 +70,23 @@ Eskimi,https://eskimi.com,https://careers.eskimi.com/jobs,teamtailor:eskimi,8,0,
 Everli,https://www.everli.com,https://it.everli.com/company/careers,,8,0,
 exnaton,https://exnaton.com,,personio:exnaton-ag,5,0,
 Fly.io,https://fly.io/jobs/,,lever:fly,2,0,
-folk,https://www.folk.app/careers,https://www.folk.app/careers,,4,0,(rendered)
+folk,https://www.folk.app/careers,https://www.folk.app/careers,,4,0,
 Framer,https://www.framer.com/careers/,https://www.framer.com/careers/,,18,0,
-G-P (Globalization Partners),https://www.globalization-partners.com/careers/,https://www.globalization-partners.com/careers/,greenhouse:globalizationpartners,106,0,(rendered)
+G-P (Globalization Partners),https://www.globalization-partners.com/careers/,https://www.globalization-partners.com/careers/,greenhouse:globalizationpartners,106,0,
 Ghost,https://ghost.org/careers/,,greenhouse:ghost,5,0,
 GitBook,https://www.gitbook.com/careers,,ashby:GitBook,3,0,
-GitHub,https://www.github.careers/careers-home,https://www.github.careers/careers-home | https://www.github.careers/careers-home/jobs,,10,0,(rendered)
+GitHub,https://www.github.careers/careers-home,https://www.github.careers/careers-home | https://www.github.careers/careers-home/jobs,,10,0,
 GitLab,https://about.gitlab.com/jobs/,,greenhouse:gitlabcrm,22,0,
-GitPod / Ona,https://ona.com/careers,,ashby:ona,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+GitPod / Ona,https://ona.com/careers,,ashby:ona,0,0,"careers page found, but its listings could not be read - check by hand"
 GOhiring,https://www.gohiring.com,,greenhouse:gohiring,3,0,
 Grafana Labs,https://grafana.com/about/careers/,,greenhouse:grafanalabs,137,0,
-Gumroad,https://gumroad.com,https://gumroad.com/gumclaw,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Gumroad,https://gumroad.com,https://gumroad.com/gumclaw,,0,0,"careers page found, but its listings could not be read - check by hand"
 Hack The Box,https://www.hackthebox.com,,workable:hack-the-box-ltd,35,0,
 HashiCorp (IBM),https://www.hashicorp.com/careers,,,0,0,website blocked the crawler and no job board was found - check by hand
 Help Scout,https://www.helpscout.com/company/careers/,,ashby:helpscout,7,0,
 Hims & Hers,https://www.hims.com/careers-professionals,,,0,0,website blocked the crawler and no job board was found - check by hand
 Hotjar (Contentsquare),https://careers.hotjar.com,https://contentsquare.com/careers/ | https://contentsquare.com/customers/,lever:contentsquare,30,0,
-Hubstaff,https://hubstaff.com/jobs,https://hubstaff.com/jobs | https://hubstaff.com/features | https://hubstaff.com/integrations | https://hubstaff.com/solutions,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Hubstaff,https://hubstaff.com/jobs,https://hubstaff.com/jobs | https://hubstaff.com/features | https://hubstaff.com/integrations | https://hubstaff.com/solutions,,0,0,"careers page found, but its listings could not be read - check by hand"
 Hugging Face,https://apply.workable.com/huggingface/,,workable:huggingface,9,0,
 Human Made,https://humanmade.com/careers/,,workable:humanmade,14,0,
 Hygraph,https://hygraph.com/careers,,recruitee:hygraph,0,0,
@@ -113,7 +113,7 @@ MetaLab,https://www.metalab.com,,greenhouse:metalab,3,0,
 Mews,https://www.mews.com/en/careers,https://www.mews.com/en/careers,,1,0,
 Miro (remote roles),https://miro.com/careers/,,ashby:miro,13,0,
 Mistral AI,https://mistral.ai,,ashby:mistral.ai,288,0,
-Mixmax,https://www.mixmax.com/careers,https://www.mixmax.com/careers,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Mixmax,https://www.mixmax.com/careers,https://www.mixmax.com/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
 Modash,https://modash.io,https://www.modash.io:443/careers,workable:modash,51,0,
 Modus Create,https://moduscreate.com/careers/,,greenhouse:moduscreate,17,0,
 Mozilla,https://www.mozilla.org/en-US/careers/,,greenhouse:mozilla,166,0,
@@ -123,7 +123,7 @@ Nearform,https://www.nearform.com/careers/,,greenhouse:nearform,24,0,
 Netguru,https://www.netguru.com/career,,workable:netguru,18,0,
 Nethermind,https://www.nethermind.io/careers,,ashby:nethermind,3,0,
 Netlify,https://www.netlify.com/careers/,,greenhouse:netlify,5,0,
-Nextcloud,https://nextcloud.com/jobs/,,,0,0,website blocked the crawler and no job board was found - check by hand
+Nextcloud,https://nextcloud.com/jobs/,https://nextcloud.com/jobs/ | https://nextcloud.com/fr/jobs/ | https://nextcloud.com/de/jobs/ | https://nextcloud.com/es/jobs/ | https://nextcloud.com/it/jobs/ | https://nextcloud.com/nl/jobs/,,0,0,"careers page found, but its listings could not be read - check by hand"
 Nozbe,https://nozbe.com/jobs/,,,0,0,website blocked the crawler and no job board was found - check by hand
 Nutrient (PSPDFKit),https://www.nutrient.io/company/careers/,https://www.nutrient.io/company/careers/,,14,0,
 Oviva,https://oviva.com/careers/,,ashby:oviva,29,0,
@@ -135,7 +135,7 @@ Poolside,https://poolside.ai/careers,,ashby:poolside,4,0,
 PostHog,https://posthog.com/careers,,ashby:posthog,10,0,
 Precision Medicine Group,https://www.precisionmedicinegrp.com/careers/,,greenhouse:precisionmedicinegroup,140,0,
 Prezi,https://prezi.com/jobs/,,bamboohr:prezi,3,0,
-Prezly,https://www.prezly.com/careers,https://careers.prezly.com/,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Prezly,https://www.prezly.com/careers,https://careers.prezly.com/,,0,0,"careers page found, but its listings could not be read - check by hand"
 Primer,https://primer.io/careers,,ashby:primer.io,20,0,
 Prisma,https://www.prisma.io/careers,,recruitee:prisma,54,0,
 Process Street,https://www.process.st/careers/,,greenhouse:processstreet,11,0,
@@ -146,11 +146,11 @@ Qonto,https://qonto.com/en/careers,,ashby:qonto,60,0,
 Qualio,https://www.qualio.com/careers,,greenhouse:qualio,6,0,
 Railway,https://railway.com/careers,,ashby:railway,7,0,
 Rain,https://www.rain.xyz,,ashby:rain,46,0,
-Raycast,https://www.raycast.com/careers,https://www.raycast.com/careers,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
-Redis,https://redis.io/careers/,,ashby:redis,29,0,
+Raycast,https://www.raycast.com/careers,https://www.raycast.com/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
+Redis,https://redis.io/careers/,,ashby:redis,28,0,
 refurbed,https://www.refurbed.at,,greenhouse:refurbed,12,0,
 Remote,https://remote.com/careers,,greenhouse:remote,2,0,
-RemotePass,https://www.remotepass.com,https://www.remotepass.com/smbs | https://www.remotepass.com/cost-calculator | https://jobs.workable.com/company/uz4kUXFb8tAk88WbN1fxQs/jobs-at-remotepass | https://www.remotepass.com/integrations,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+RemotePass,https://www.remotepass.com,https://www.remotepass.com/smbs | https://www.remotepass.com/cost-calculator | https://jobs.workable.com/company/uz4kUXFb8tAk88WbN1fxQs/jobs-at-remotepass | https://www.remotepass.com/integrations,,0,0,"careers page found, but its listings could not be read - check by hand"
 respond.io,https://respond.io,,breezy:respond-io,17,0,
 Restream,https://restream.io/careers,,ashby:restream,9,0,
 RevenueCat,https://www.revenuecat.com/careers/,,ashby:revenuecat,10,0,
@@ -159,19 +159,19 @@ Samsara (remote roles),https://www.samsara.com/company/careers,,greenhouse:samsa
 Sanity (remote roles),https://www.sanity.io/careers,,ashby:sanity,34,0,
 Secfix,https://www.secfix.com/careers,,ashby:secfix,18,0,
 Semrush (remote roles),https://www.semrush.com/careers/,https://careers.semrush.com/ | https://careers.semrush.com/jobs/,workday:semrush,7,0,
-SerpApi,https://serpapi.com/team,https://serpapi.com/careers,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+SerpApi,https://serpapi.com/team,https://serpapi.com/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
 Shopify,https://www.shopify.com/careers,https://www.shopify.com/careers,,54,0,
 Siena AI,https://siena.cx,,ashby:siena,6,0,
-Sketch,https://www.sketch.com/jobs/,https://www.sketch.com/careers/,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
-Slite,https://slite.com/careers,https://careers.slite.com/ | https://careers.slite.com/careers,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Sketch,https://www.sketch.com/jobs/,https://www.sketch.com/careers/,,0,0,"careers page found, but its listings could not be read - check by hand"
+Slite,https://slite.com/careers,https://careers.slite.com/ | https://careers.slite.com/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
 Snyk,https://snyk.io/careers/,,ashby:Snyk,33,0,
-SoftwareMill,https://softwaremill.com/join-us/,https://softwaremill.com/join-us/,,0,0,(rendered)
+SoftwareMill,https://softwaremill.com/join-us/,https://softwaremill.com/join-us/,,0,0,
 Sophos,https://www.sophos.com/en-us/company/careers,,ashby:sophos,91,0,
 Sourcegraph,https://sourcegraph.com/jobs,,greenhouse:sourcegraph91,8,0,
 Spacelift,https://spacelift.io/careers,https://careers.spacelift.io/jobs,teamtailor:spacelift,10,0,
 Stack Overflow,https://stackoverflow.co/company/work-here,https://stackoverflow.co/company/careers,,0,0,
 Storyblok,https://www.storyblok.com/jobs,,greenhouse:storyblok,9,0,
-Strapi,https://strapi.io/careers,https://strapi.io/careers,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Strapi,https://strapi.io/careers,https://strapi.io/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
 STX Next,https://www.stxnext.com/careers,,,0,0,website blocked the crawler and no job board was found - check by hand
 Sumsub,https://sumsub.com,https://careers.sumsub.com/jobs,teamtailor:sumsub,22,0,
 Supabase,https://supabase.com/careers,,ashby:supabase,83,0,
@@ -188,7 +188,7 @@ Tether,https://tether.io/careers/,,recruitee:tether,188,0,
 Teya,https://www.teya.com/careers,,ashby:teya,107,0,
 thoughtbot,https://thoughtbot.com/jobs,https://thoughtbot.com/jobs | https://thoughtbot.com/services | https://thoughtbot.com/resources,,3,0,
 Time Doctor,https://www.timedoctor.com/careers,,recruitee:timedoctor,1,0,
-Toggl,https://toggl.com/jobs/,https://jobs.ashbyhq.com/toggl,ashby:toggl,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+Toggl,https://toggl.com/jobs/,https://jobs.ashbyhq.com/toggl,ashby:toggl,0,0,"careers page found, but its listings could not be read - check by hand"
 Toptal,https://www.toptal.com/careers,,lever:toptal,24,0,
 Tyk,https://tyk.io/careers/,https://tyk.io/tyk-current-vacancies/,,16,0,
 vCluster Labs (Loft),https://www.vcluster.com/careers,,ashby:vClusterLabs,36,0,
@@ -199,6 +199,6 @@ Wellhub (Gympass),https://wellhub.com/en-us/careers/,,,0,0,website blocked the c
 Wikimedia Foundation,https://wikimediafoundation.org/about/jobs/,https://wikimediafoundation.org/jobs/,,2,0,
 Wolt / DoorDash (remote roles),https://careers.wolt.com,,greenhouse:wolt,202,0,
 WorkOS,https://workos.com/careers,,ashby:workos,26,0,
-X-Team,https://x-team.com/join/,https://x-team.com/careers | https://jobs.x-team.com/,,0,0,careers page found but listings not readable (JS-rendered?) - try --render or check by hand
+X-Team,https://x-team.com/join/,https://x-team.com/careers | https://jobs.x-team.com/,,0,0,"careers page found, but its listings could not be read - check by hand"
 XWP,https://xwp.co/careers/,https://xwp.co/about/careers/,,2,0,
 Zapier,https://zapier.com/jobs,,ashby:zapier,6,0,
