@@ -118,9 +118,9 @@ _LEVEL_RULES = [  # checked in this order; the first match wins
     ("head", r"head\s+of|director|directora|directeur|directrice|direttore|vp|vice\s+president|"
              r"chief|cdo|(?:design|ux|creative|brand)\s+manager|manager,?\s+(?:design|ux)|"
              r"leiter\w*|jefe|jefa|responsable\s+de\s+dise[ñn]o"),
-    ("lead", r"lead|l[ií]der|staff|principal|team\s*lead|tech\s+lead"),
+    ("lead", r"lead|l[ií]der|team\s*lead|tech\s+lead"),
     ("mid", r"semi[\s-]?s[eé]nior|ssr"),
-    ("senior", r"senior|s[eé]nior|sr\.?|iii|iv|expert|experienced|experimentad[oa]|confirm[ée]e?"),
+    ("senior", r"senior|s[eé]nior|sr\.?|staff|principal|iii|iv|expert|experienced|experimentad[oa]|confirm[ée]e?"),
     ("junior", r"junior|j[uú]nior|jr\.?|entry[\s-]level|associate|asociad[oa]|beginner|"
                r"berufseinsteiger\w*|young\s+graduate"),
     ("mid", r"mid|mid[\s-]level|middle|medior|intermediate|ii|regular|professional"),
@@ -771,6 +771,9 @@ def ats_ashby(f, t, extra):
     out = []
     for j in d["jobs"]:
         loc = j.get("location") or ""
+        more = [x.get("location") if isinstance(x, dict) else str(x)
+                for x in (j.get("secondaryLocations") or [])]
+        loc = "; ".join(x for x in [loc, *more] if x)   # e.g. "United Kingdom; Spain; Poland"
         if j.get("isRemote") and "remote" not in loc.lower():
             loc = _loc(loc, "Remote")
         out.append(Job("", clean(j.get("title")), j.get("jobUrl") or j.get("applyUrl") or "",
