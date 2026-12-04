@@ -49,7 +49,8 @@ The other columns are optional notes. The crawler only needs the name and the we
    - **Roles kept:** product, UX/UI, interaction, service, visual, graphic, communication, brand, motion, digital, web, marketing, editorial, packaging, presentation, 3D and illustration designers. Also UX writers and content designers, UX researchers, and art directors.
    - **Languages:** titles are recognised in English, Spanish, Catalan, German, French, Italian, Dutch and Portuguese. That includes forms like *Diseñador/a gráfico/a*, *Grafikdesigner*, *Kommunikationsdesignerin*, *Mediengestalter* and *Graphiste*.
    - **Roles dropped:** fashion, interior, game/level, sound, instructional and hardware "design".
-   - **Seniority:** only **mid and senior** roles are kept. Titles with no level stated count as mid. Junior, associate, intern and trainee roles are dropped. So are lead, staff, principal, head-of, manager and director roles. Art director counts as senior. The report shows the level on each job. Location filters then apply:
+   - **Seniority:** only **mid and senior** roles are kept. Titles with no level stated count as mid. Junior, associate, intern and trainee roles are dropped. So are lead, staff, principal, head-of, manager and director roles. Art director counts as senior. The report shows the level on each job.
+   - **Language:** only ads **written in English** are kept. The crawler reads each remaining job's description, either from the hiring system's feed or by opening the job page, and judges its language. Bilingual ads that include English are kept, and so are the few ads whose language can't be told. The spreadsheet has a `language` column. Location filters then apply:
    - The Spain list keeps Madrid, Barcelona, Spain, remote, Europe and EMEA.
    - The EU list keeps remote, Europe, EMEA and worldwide.
    - Both lists drop roles that are only US, Americas or Asia. Roles with no stated location are kept.
@@ -58,6 +59,10 @@ The other columns are optional notes. The crawler only needs the name and the we
 ## Changing the seniority filter
 
 In `.github/workflows/crawl.yml`, add `--levels` to both crawl commands. For example, `--levels mid,senior,lead` also keeps lead and staff roles. The available levels are `intern, junior, mid, senior, lead, head`, or `all`.
+
+## Changing the language filter
+
+In `.github/workflows/crawl.yml`, add `--languages en,es` to both crawl commands to also keep Spanish ads, or `--languages all` to switch the check off.
 
 ## Troubleshooting
 

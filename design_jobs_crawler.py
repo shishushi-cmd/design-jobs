@@ -138,6 +138,107 @@ def job_level(title: str) -> str:
     return "senior" if art_director else "unstated"
 
 
+# --------------------------------------------------------------------------- language
+# Common words that are (nearly) unique to each language. A text is scored by how many of
+# its words fall in each list; job ads are long, so this is reliable without extra libraries.
+_STOPWORDS = {
+    "en": "the and of to with for you your our we will are is be this that have has as on at "
+          "from or an who what about work working team experience skills about join role",
+    "es": "el los las del y que con para por una unos nuestro nuestra nuestros tu tus te se "
+          "como más sobre trabajo equipo experiencia buscamos ofrecemos conocimientos requisitos "
+          "años muy también será serás puesto empresa",
+    "ca": "els les amb per una nostre nostra teu teva què més sobre treball equip experiència "
+          "busquem oferim coneixements requisits anys també seràs lloc empresa",
+    "de": "und der die das mit für du wir ist ein eine zu von bei auf im den dich dein deine "
+          "unser unsere uns sind werden kenntnisse erfahrung aufgaben bieten bist hast",
+    "fr": "et les des du pour vous avec nous une est dans sur au aux votre vos notre nos sont "
+          "être ce cette qui expérience équipe poste profil missions compétences",
+    "it": "il che per con gli della delle nel nella sono una dei tuo tua nostro nostra "
+          "esperienza lavoro competenze offriamo cerchiamo requisiti anni",
+    "nl": "het een van je voor met op wij zijn bij te jouw ons onze ervaring werken team "
+          "bieden zoeken functie kennis jaar",
+    "pt": "o os um uma do da dos das em você sua seu nossa nosso equipe experiência trabalho "
+          "conhecimento requisitos oferecemos procuramos anos não",
+}
+_STOP_SETS = {k: set(v.split()) for k, v in _STOPWORDS.items()}
+_WORD_RE = re.compile(r"[a-zà-ÿ]+", re.I)
+# Fallback when there's no description: non-English role nouns in the title.
+_TITLE_LANG = [
+    ("es", re.compile(r"dise[ñn]ador|dise[ñn]o|ilustrador|maquetador|director(?:a)?\s+de\s+arte|"
+                      r"\bgr[aá]fic[oa]\b|redactor", re.I)),
+    ("ca", re.compile(r"dissenyador|il[·.]?lustrador", re.I)),
+    ("de", re.compile(r"gestalter|grafikdesign|kommunikationsdesign|\(m/w/d\)|\bm/w/d\b|"
+                      r"designerin|mitarbeiter", re.I)),
+    ("fr", re.compile(r"graphiste|concepteur|conceptrice|directeur|directrice|\bh/f\b|\bf/h\b", re.I)),
+    ("it", re.compile(r"\bgrafico\b|progettista", re.I)),
+    ("nl", re.compile(r"vormgever|ontwerper", re.I)),
+]
+
+
+def language_scores(text: str) -> dict[str, float]:
+    words = [w.lower() for w in _WORD_RE.findall(text or "")]
+    if len(words) < 25:
+        return {}
+    return {lang: sum(w in st for w in words) / len(words) for lang, st in _STOP_SETS.items()}
+
+
+def detect_language(text: str, title: str = "") -> str:
+    """'en', 'es', 'de', ... ; 'en+xx' for bilingual ads; '' when it can't tell."""
+    sc = language_scores(text)
+    if sc:
+        ranked = sorted(sc.items(), key=lambda kv: kv[1], reverse=True)
+        (top, s1), (second, s2) = ranked[0], ranked[1]
+        if s1 >= 0.06:
+            if top == "en" and s2 >= 0.6 * s1:
+                return f"en+{second}"
+            if top != "en" and sc["en"] >= 0.6 * s1:
+                return f"en+{top}"
+            return top
+    for lang, rx in _TITLE_LANG:
+        if rx.search(title or ""):
+            return lang
+    return ""
+
+
+def description_from_json(d) -> str:
+    """Join the text values of a job-detail JSON (Workday, SmartRecruiters, BambooHR, Workable)."""
+    parts = []
+    for o in _walk(d):
+        for k, v in o.items():
+            if isinstance(v, str) and len(v) > 40 and not v.startswith("http"):
+                parts.append(v)
+    return _desc(*parts)
+
+
+def fetch_description(f: "Fetcher", job: "Job") -> str:
+    if job.description and len(job.description) > 200:
+        return job.description
+    if job.desc_url:
+        d = f.get_json(job.desc_url)
+        if d:
+            text = description_from_json(d)
+            if text:
+                return text
+    if job.url:
+        res = f.get_html(job.url)
+        if res:
+            soup = BeautifulSoup(res[1], PARSER)
+            for j in jsonld_jobs(soup, job.url, job.company):
+                if j.description:
+                    return j.description
+            for t in soup(["nav", "footer", "header", "script", "style", "noscript", "template", "form"]):
+                t.decompose()
+            main = soup.find("main") or soup.find("article") or soup.body or soup
+            return clean(main.get_text(" "))[:6000]
+    return job.description
+
+
+def language_allowed(lang: str, languages: set[str]) -> bool:
+    if not lang:
+        return True  # couldn't tell (no readable description): keep rather than lose it
+    return any(part in languages for part in lang.split("+"))
+
+
 def level_allowed(level: str, levels: set[str]) -> bool:
     # A title with no level is usually a mid-level role, so it counts as mid.
     return level in levels or (level == "unstated" and "mid" in levels)
@@ -237,6 +338,9 @@ class Job:
     location: str = ""
     department: str = ""
     source: str = ""
+    description: str = field(default="", repr=False)  # plain text, used for the language check
+    desc_url: str = field(default="", repr=False)     # JSON endpoint with the description, if any
+    language: str = ""
 
 
 @dataclass
@@ -423,6 +527,20 @@ def detect_ats(text: str) -> list[tuple[str, str, str]]:
     return list(dict.fromkeys(hits))
 
 
+def strip_html(h) -> str:
+    """HTML (possibly entity-escaped, as Greenhouse sends it) to plain text."""
+    if not h:
+        return ""
+    h = htmllib.unescape(str(h))
+    if "<" not in h:
+        return clean(h)
+    return clean(BeautifulSoup(h, PARSER).get_text(" "))
+
+
+def _desc(*parts, limit=6000) -> str:
+    return clean(" ".join(strip_html(p) for p in parts if p))[:limit]
+
+
 def _loc(*parts) -> str:
     return ", ".join(clean(p) for p in parts if clean(p))
 
@@ -431,10 +549,12 @@ def ats_greenhouse(f: Fetcher, t, extra):
     hosts = ["boards-api.eu.greenhouse.io", "boards-api.greenhouse.io"] if extra == "eu" \
         else ["boards-api.greenhouse.io", "boards-api.eu.greenhouse.io"]
     for host in hosts:
-        d = f.get_json(f"https://{host}/v1/boards/{t}/jobs")
+        d = f.get_json(f"https://{host}/v1/boards/{t}/jobs?content=true")
         if isinstance(d, dict) and "jobs" in d:
             return [Job("", clean(j.get("title")), j.get("absolute_url") or "",
-                        _loc((j.get("location") or {}).get("name")), "", "greenhouse")
+                        _loc((j.get("location") or {}).get("name")),
+                        clean(", ".join(x.get("name", "") for x in (j.get("departments") or []))),
+                        "greenhouse", description=_desc(j.get("content")))
                     for j in d["jobs"]]
     return None
 
@@ -450,8 +570,11 @@ def ats_lever(f, t, extra):
         loc = cat.get("location") or ""
         if j.get("workplaceType") == "remote" and "remote" not in loc.lower():
             loc = _loc(loc, "Remote")
+        lists = " ".join(f"{x.get('text', '')} {x.get('content', '')}" for x in (j.get("lists") or []))
         out.append(Job("", clean(j.get("text")), j.get("hostedUrl") or "", loc,
-                       clean(cat.get("team") or cat.get("department")), "lever"))
+                       clean(cat.get("team") or cat.get("department")), "lever",
+                       description=_desc(j.get("descriptionPlain") or j.get("description"), lists,
+                                         j.get("additionalPlain"))))
     return out
 
 
@@ -465,7 +588,8 @@ def ats_ashby(f, t, extra):
         if j.get("isRemote") and "remote" not in loc.lower():
             loc = _loc(loc, "Remote")
         out.append(Job("", clean(j.get("title")), j.get("jobUrl") or j.get("applyUrl") or "",
-                       loc, clean(j.get("department") or j.get("team")), "ashby"))
+                       loc, clean(j.get("department") or j.get("team")), "ashby",
+                       description=_desc(j.get("descriptionPlain") or j.get("descriptionHtml"))))
     return out
 
 
@@ -478,7 +602,10 @@ def ats_workable(f, t, extra):
         url = j.get("url") or j.get("shortlink") or \
             (f"https://apply.workable.com/{t}/j/{j['shortcode']}/" if j.get("shortcode") else "")
         loc = _loc(j.get("city"), j.get("country"), "Remote" if j.get("telecommuting") else "")
-        out.append(Job("", clean(j.get("title")), url, loc, clean(j.get("department")), "workable"))
+        out.append(Job("", clean(j.get("title")), url, loc, clean(j.get("department")), "workable",
+                       description=_desc(j.get("description")),
+                       desc_url=(f"https://apply.workable.com/api/v2/accounts/{t}/jobs/{j['shortcode']}"
+                                 if j.get("shortcode") else "")))
     return out
 
 
@@ -488,7 +615,8 @@ def ats_recruitee(f, t, extra):
         return None
     return [Job("", clean(j.get("title")), j.get("careers_url") or j.get("url") or "",
                 clean(j.get("location")) or _loc(j.get("city"), j.get("country")),
-                clean(j.get("department")), "recruitee") for j in d["offers"]]
+                clean(j.get("department")), "recruitee",
+                description=_desc(j.get("description"), j.get("requirements"))) for j in d["offers"]]
 
 
 def ats_personio(f, t, extra):
@@ -505,9 +633,11 @@ def ats_personio(f, t, extra):
         out = []
         for p in root.iter("position"):
             pid = (p.findtext("id") or "").strip()
+            texts = [v.text or "" for v in p.iter("value")]
             out.append(Job("", clean(p.findtext("name")),
                            f"https://{t}.jobs.personio.{tld}/job/{pid}" if pid else "",
-                           clean(p.findtext("office")), clean(p.findtext("department")), "personio"))
+                           clean(p.findtext("office")), clean(p.findtext("department")), "personio",
+                           description=_desc(*texts)))
         return out
     return None
 
@@ -522,7 +652,8 @@ def ats_smartrecruiters(f, t, extra):
             loc = j.get("location") or {}
             out.append(Job("", clean(j.get("name")), f"https://jobs.smartrecruiters.com/{t}/{j.get('id')}",
                            _loc(loc.get("city"), loc.get("country"), "Remote" if loc.get("remote") else ""),
-                           clean((j.get("department") or {}).get("label")), "smartrecruiters"))
+                           clean((j.get("department") or {}).get("label")), "smartrecruiters",
+                           desc_url=f"https://api.smartrecruiters.com/v1/companies/{t}/postings/{j.get('id')}"))
         offset += 100
         if offset >= int(d.get("totalFound") or 0) or offset >= 2000 or not d["content"]:
             return out
@@ -537,7 +668,8 @@ def ats_bamboohr(f, t, extra):
         loc = j.get("location") or {}
         out.append(Job("", clean(j.get("jobOpeningName")), f"https://{t}.bamboohr.com/careers/{j.get('id')}",
                        _loc(loc.get("city"), loc.get("state"), "Remote" if j.get("isRemote") else ""),
-                       clean(j.get("departmentLabel")), "bamboohr"))
+                       clean(j.get("departmentLabel")), "bamboohr",
+                       desc_url=f"https://{t}.bamboohr.com/careers/{j.get('id')}/detail"))
     return out
 
 
@@ -551,7 +683,8 @@ def ats_breezy(f, t, extra):
         dept = j.get("department")
         out.append(Job("", clean(j.get("name")), j.get("url") or "",
                        clean(loc.get("name") if isinstance(loc, dict) else loc),
-                       clean(dept.get("name") if isinstance(dept, dict) else dept), "breezy"))
+                       clean(dept.get("name") if isinstance(dept, dict) else dept), "breezy",
+                       description=_desc(j.get("description"))))
     return out
 
 
@@ -575,7 +708,8 @@ def ats_workday(f, t, extra):
                     continue
                 seen.add(path)
                 out.append(Job("", clean(j.get("title")), f"{host}/{site}{path}",
-                               clean(j.get("locationsText")), "", "workday"))
+                               clean(j.get("locationsText")), "", "workday",
+                               desc_url=f"{host}/wday/cxs/{t}/{site}{path}"))
             if len(posts) < 20:
                 break
     # Pad the count so the status sheet shows the board's real size.
@@ -647,7 +781,8 @@ def jsonld_jobs(soup, page_url, company) -> list[Job]:
             if title:
                 org = o.get("hiringOrganization") or {}
                 out.append(Job(company, title, str(o.get("url") or page_url), _jsonld_location(o),
-                               clean(org.get("department") if isinstance(org, dict) else ""), "schema.org"))
+                               clean(org.get("department") if isinstance(org, dict) else ""), "schema.org",
+                               description=_desc(o.get("description"))))
     return out
 
 
@@ -1020,6 +1155,10 @@ def main(argv=None):
     ap.add_argument("--levels", default="mid,senior",
                     help="seniority to keep, comma-separated from: intern, junior, mid, senior, lead, "
                          "head, or 'all' (default: mid,senior; titles with no level count as mid)")
+    ap.add_argument("--languages", default="en",
+                    help="keep only ads written in these languages, judged from the job description "
+                         "(comma-separated codes: en, es, ca, de, fr, it, nl, pt; or 'all'). "
+                         "Bilingual ads count for both; ads whose language can't be told are kept.")
     ap.add_argument("--extra-keywords", help='regex alternatives to count as design, e.g. "visual|brand"')
     ap.add_argument("--exclude", help='regex alternatives to drop, e.g. "intern|junior"')
     ap.add_argument("--render", action="store_true",
@@ -1039,6 +1178,8 @@ def main(argv=None):
     bad = levels - set(LEVELS)
     if bad:
         sys.exit(f"Unknown level(s): {', '.join(sorted(bad))}. Use: {', '.join(LEVELS)} or all")
+    languages = None if args.languages.strip().lower() == "all" else \
+        {x.strip().lower() for x in args.languages.split(",") if x.strip()}
 
     companies = read_companies(args.companies)
     if not companies:
@@ -1075,6 +1216,35 @@ def main(argv=None):
         log("Rendering pages we couldn't read...")
         render_pass(crawler, companies, results, log)
 
+    # Filters: location, then seniority, then language (the language check reads each ad,
+    # so it runs last, on the few jobs that are left).
+    def location_ok(j):
+        if not j.location:
+            return True
+        if loc_re and not (loc_re.search(j.location) or loc_re.search(j.title)):
+            return False
+        return not (loc_ex and loc_ex.search(j.location) and not EUROPE_HINT_RE.search(j.location))
+
+    for name, _ in companies:
+        jobs, st = results[name]
+        results[name] = ([j for j in jobs if location_ok(j) and level_allowed(job_level(j.title), levels)], st)
+    if languages:
+        todo = [j for name, _ in companies for j in results[name][0]]
+        log(f"Checking the language of {len(todo)} job ads...")
+
+        def check(j):
+            try:
+                j.description = fetch_description(crawler.f, j)
+            except Exception:
+                pass
+            j.language = detect_language(j.description, j.title)
+
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            list(pool.map(check, todo))
+        for name, _ in companies:
+            jobs, st = results[name]
+            results[name] = ([j for j in jobs if language_allowed(j.language, languages)], st)
+
     # state: what we've seen before
     state_path = Path(args.state) if args.state else out / "seen_jobs.json"
     state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1086,11 +1256,6 @@ def main(argv=None):
     rows, statuses = [], []
     for name, _ in companies:
         jobs, st = results[name]
-        if loc_re or loc_ex:
-            jobs = [j for j in jobs if not j.location or (
-                (not loc_re or loc_re.search(j.location) or loc_re.search(j.title))
-                and not (loc_ex and loc_ex.search(j.location) and not EUROPE_HINT_RE.search(j.location)))]
-        jobs = [j for j in jobs if level_allowed(job_level(j.title), levels)]
         st.design_jobs = len(jobs)
         statuses.append(st)
         for j in jobs:
@@ -1103,7 +1268,8 @@ def main(argv=None):
 
     with open(out / "design_jobs.csv", "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.DictWriter(fh, fieldnames=["new", "first_seen", "company", "title", "level",
-                                           "location", "department", "source", "url"])
+                                           "language", "location", "department", "source", "url"],
+                           extrasaction="ignore")
         w.writeheader()
         for r in rows:
             w.writerow({**r, "new": "NEW" if r["new"] else ""})
