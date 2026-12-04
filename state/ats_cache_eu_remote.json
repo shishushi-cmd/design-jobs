@@ -15,6 +15,10 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "arbeitnow.com/": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "atlassian.com/company/careers": {
   "checked": "2026-12-04",
   "hits": []
@@ -145,6 +149,16 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "himalayas.app/": {
+  "checked": "2026-12-04",
+  "hits": [
+   [
+    "workable",
+    "himalayas",
+    ""
+   ]
+  ]
+ },
  "hims.com/careers-professionals": {
   "checked": "2026-12-04",
   "hits": []
@@ -162,6 +176,10 @@
   "hits": []
  },
  "jobbatical.com/solutions/immigration-support-talent-acquisition-manager": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "jobicy.com/": {
   "checked": "2026-12-04",
   "hits": []
  },
@@ -253,9 +271,23 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "remoteok.com/": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "remotepass.com/": {
   "checked": "2026-12-04",
   "hits": []
+ },
+ "remotive.com/": {
+  "checked": "2026-12-04",
+  "hits": [
+   [
+    "smartrecruiters",
+    "remotive",
+    ""
+   ]
+  ]
  },
  "semrush.com/careers": {
   "checked": "2026-12-04",
@@ -349,11 +381,19 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "weworkremotely.com/": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "wikimediafoundation.org/about/jobs": {
   "checked": "2026-12-04",
   "hits": []
  },
  "wikimediafoundation.org/jobs": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "workingnomads.com/": {
   "checked": "2026-12-04",
   "hits": []
  },
