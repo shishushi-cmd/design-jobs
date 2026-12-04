@@ -1001,8 +1001,9 @@ class AtsCache:
     """Remembers which job board each company uses (state/ats_cache.json), so boards are
     only looked up once; companies with no board found are re-checked weekly."""
 
-    def __init__(self, path: str | None):
+    def __init__(self, path: str | None, save_path: str | None = None):
         self.path = Path(path) if path else None
+        self.save_path = Path(save_path) if save_path else self.path
         self.lock = threading.Lock()
         try:
             self.data = json.loads(self.path.read_text(encoding="utf-8")) if self.path else {}
@@ -1028,10 +1029,10 @@ class AtsCache:
                                             "checked": datetime.now().date().isoformat()}
 
     def save(self):
-        if self.path:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
+        if self.save_path:
+            self.save_path.parent.mkdir(parents=True, exist_ok=True)
             with self.lock:
-                self.path.write_text(json.dumps(self.data, indent=1, sort_keys=True), encoding="utf-8")
+                self.save_path.write_text(json.dumps(self.data, indent=1, sort_keys=True), encoding="utf-8")
 
 
 def board_url(name, token, extra):
@@ -1460,6 +1461,47 @@ def read_companies(path: str) -> list[tuple[str, str]]:
     return list(dict.fromkeys(out))
 
 
+_JOB_FIELDS = [f for f in Job.__dataclass_fields__ if f not in ("description", "desc_url")]
+
+
+def save_batch(path: str, companies, results):
+    data = {"companies": companies,
+            "results": {n: {"jobs": [{f: getattr(j, f) for f in _JOB_FIELDS} for j in results[n][0]],
+                            "status": asdict(results[n][1])} for n, _ in companies}}
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+
+def load_batches(paths, ats_cache_path=None):
+    """Read batch results (and the job-board findings saved next to them) back together."""
+    companies, results, cache = [], {}, {}
+    if ats_cache_path:
+        try:
+            cache = json.loads(Path(ats_cache_path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            cache = {}
+    for p in sorted(paths):
+        if p.endswith(".cache.json"):
+            continue
+        try:
+            d = json.loads(Path(p).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for n, u in d["companies"]:
+            r = d["results"][n]
+            companies.append((n, u))
+            results[n] = ([Job(**j) for j in r["jobs"]], Status(**r["status"]))
+        try:
+            cache.update(json.loads(Path(p[:-5] + ".cache.json").read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    if ats_cache_path:
+        Path(ats_cache_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(ats_cache_path).write_text(json.dumps(cache, indent=1, sort_keys=True), encoding="utf-8")
+    companies.sort(key=lambda c: c[0].lower())
+    return companies, results
+
+
 def job_key(j: Job) -> str:
     return f"{j.company}|{norm_title(j.title)}|{norm_url(j.url) if j.url else ''}"
 
@@ -1552,7 +1594,10 @@ nw.addEventListener('click',()=>{{onlyNew=!onlyNew;nw.classList.toggle('on',only
 def main(argv=None):
     global DESIGN_RE, ROLE_RE, EXCLUDE_RE
     ap = argparse.ArgumentParser(description="Crawl company websites for open design vacancies.")
-    ap.add_argument("companies", help="text/CSV file: one website per line, or name,website")
+    ap.add_argument("companies", nargs="?", help="text/CSV file: one website per line, or name,website")
+    ap.add_argument("--shard", help="crawl only batch K of N, e.g. 3/9 (for running many batches in parallel)")
+    ap.add_argument("--raw-out", help="save this batch's results here (JSON) instead of writing the report")
+    ap.add_argument("--merge", nargs="+", help="build the report from these batch result files")
     ap.add_argument("-o", "--out", default="results", help="output folder (default: results)")
     ap.add_argument("--workers", type=int, default=8, help="companies crawled in parallel (default 8)")
     ap.add_argument("--max-pages", type=int, default=8, help="pages fetched per company site (default 8)")
@@ -1602,9 +1647,17 @@ def main(argv=None):
     languages = None if args.languages.strip().lower() == "all" else \
         {x.strip().lower() for x in args.languages.split(",") if x.strip()}
 
-    companies = read_companies(args.companies)
-    if not companies:
-        sys.exit("No companies found in " + args.companies)
+    if args.merge:
+        companies = []
+    else:
+        if not args.companies:
+            sys.exit("Give a company list file (or --merge batch files)")
+        companies = read_companies(args.companies)
+        if args.shard:
+            k, n = (int(x) for x in args.shard.split("/"))
+            companies = companies[k - 1::n]      # every n-th company: batches of equal size
+        if not companies:
+            sys.exit("No companies found in " + args.companies)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     try:
@@ -1619,80 +1672,91 @@ def main(argv=None):
             print(msg, file=sys.stderr, flush=True)
 
     t0 = time.monotonic()
-    cache = AtsCache(args.ats_cache)
-    crawler = Crawler(Fetcher(args.delay, args.timeout, args.user_agent), args.max_pages, cache)
-    results: dict[str, tuple[list[Job], Status]] = {}
-    log(f"Crawling {len(companies)} companies with {args.workers} workers...")
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futs = {pool.submit(crawler.crawl, n, u): (n, u) for n, u in companies}
-        for i, fut in enumerate(as_completed(futs), 1):
-            n, u = futs[fut]
+    if args.merge:
+        companies, results = load_batches(args.merge, args.ats_cache)
+        log(f"Merging {len([p for p in args.merge if not p.endswith('.cache.json')])} batches: {len(companies)} companies")
+    else:
+        cache = AtsCache(args.ats_cache, (args.raw_out[:-5] + ".cache.json") if args.raw_out else None)
+        crawler = Crawler(Fetcher(args.delay, args.timeout, args.user_agent), args.max_pages, cache)
+        results: dict[str, tuple[list[Job], Status]] = {}
+        log(f"Crawling {len(companies)} companies with {args.workers} workers...")
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            futs = {pool.submit(crawler.crawl, n, u): (n, u) for n, u in companies}
+            for i, fut in enumerate(as_completed(futs), 1):
+                n, u = futs[fut]
+                try:
+                    jobs, st = fut.result()
+                except Exception as ex:  # one bad site must not stop the run
+                    jobs, st = [], Status(n, u, note=f"error: {type(ex).__name__}: {ex}")
+                results[n] = (jobs, st)
+                log(f"[{i}/{len(companies)}] {n}: {st.ats or '-'} | {st.listings_seen} listings, "
+                    f"{len(jobs)} design{' | ' + st.note if st.note else ''}")
+
+        if args.render:
+            log("Rendering pages we couldn't read...")
+            render_pass(crawler, companies, results, log, args.render_minutes, args.browsers)
+
+        cache.save()
+
+        # Filters. Title first (role + seniority), then each remaining ad is opened once to confirm
+        # it's a real job ad, find its location if the listing had none, and check its language.
+        def location_ok(j):
+            if not j.location:
+                return True
+            if loc_re and not (loc_re.search(j.location) or loc_re.search(j.title)):
+                return False
+            return not (loc_ex and loc_ex.search(j.location) and not EUROPE_HINT_RE.search(j.location))
+
+        for name, _ in companies:
+            jobs, st = results[name]
+            results[name] = ([j for j in jobs if is_design_title(j.title)
+                              and level_allowed(job_level(j.title), levels)
+                              and (args.scope != "any" or location_ok(j))], st)
+        todo = [j for name, _ in companies for j in results[name][0]]
+        log(f"Reading {len(todo)} job ads (real ad? where? which language?)...")
+        verdict: dict[int, str] = {}
+
+        def check(j):
             try:
-                jobs, st = fut.result()
-            except Exception as ex:  # one bad site must not stop the run
-                jobs, st = [], Status(n, u, note=f"error: {type(ex).__name__}: {ex}")
-            results[n] = (jobs, st)
-            log(f"[{i}/{len(companies)}] {n}: {st.ats or '-'} | {st.listings_seen} listings, "
-                f"{len(jobs)} design{' | ' + st.note if st.note else ''}")
+                text, loc, is_ad = fetch_details(crawler.f, j)
+            except Exception:
+                text, loc, is_ad = j.description, "", j.source != "html-link"
+            j.description = text or ""
+            if loc and not j.location:
+                j.location = loc
+            if not is_ad:
+                verdict[id(j)] = "not a job ad"
+                return
+            if args.scope == "spain":
+                where = location_in_spain(j.location, j.description)
+            elif args.scope == "eu-remote":
+                where = location_eu_remote(j.location, j.description)
+            else:
+                where = j.location
+            if args.scope != "any" and not where:
+                verdict[id(j)] = "location"
+                return
+            j.location = where or j.location
+            j.language = detect_language(j.description, j.title)
+            if languages and not language_allowed(j.language, languages):
+                verdict[id(j)] = "language"
+                return
+            verdict[id(j)] = "ok"
 
-    if args.render:
-        log("Rendering pages we couldn't read...")
-        render_pass(crawler, companies, results, log, args.render_minutes, args.browsers)
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            list(pool.map(check, todo))
+        from collections import Counter
+        log("  " + ", ".join(f"{k}: {v}" for k, v in Counter(verdict.values()).items()))
+        for name, _ in companies:
+            jobs, st = results[name]
+            results[name] = ([j for j in jobs if verdict.get(id(j)) == "ok"], st)
 
-    cache.save()
 
-    # Filters. Title first (role + seniority), then each remaining ad is opened once to confirm
-    # it's a real job ad, find its location if the listing had none, and check its language.
-    def location_ok(j):
-        if not j.location:
-            return True
-        if loc_re and not (loc_re.search(j.location) or loc_re.search(j.title)):
-            return False
-        return not (loc_ex and loc_ex.search(j.location) and not EUROPE_HINT_RE.search(j.location))
-
-    for name, _ in companies:
-        jobs, st = results[name]
-        results[name] = ([j for j in jobs if is_design_title(j.title)
-                          and level_allowed(job_level(j.title), levels)
-                          and (args.scope != "any" or location_ok(j))], st)
-    todo = [j for name, _ in companies for j in results[name][0]]
-    log(f"Reading {len(todo)} job ads (real ad? where? which language?)...")
-    verdict: dict[int, str] = {}
-
-    def check(j):
-        try:
-            text, loc, is_ad = fetch_details(crawler.f, j)
-        except Exception:
-            text, loc, is_ad = j.description, "", j.source != "html-link"
-        j.description = text or ""
-        if loc and not j.location:
-            j.location = loc
-        if not is_ad:
-            verdict[id(j)] = "not a job ad"
+        if args.raw_out:   # batch mode: save raw results for the merge step and stop here
+            save_batch(args.raw_out, companies, results)
+            log(f"\nBatch done in {int(time.monotonic() - t0)}s: "
+                f"{sum(len(results[n][0]) for n, _ in companies)} design roles -> {args.raw_out}")
             return
-        if args.scope == "spain":
-            where = location_in_spain(j.location, j.description)
-        elif args.scope == "eu-remote":
-            where = location_eu_remote(j.location, j.description)
-        else:
-            where = j.location
-        if args.scope != "any" and not where:
-            verdict[id(j)] = "location"
-            return
-        j.location = where or j.location
-        j.language = detect_language(j.description, j.title)
-        if languages and not language_allowed(j.language, languages):
-            verdict[id(j)] = "language"
-            return
-        verdict[id(j)] = "ok"
-
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        list(pool.map(check, todo))
-    from collections import Counter
-    log("  " + ", ".join(f"{k}: {v}" for k, v in Counter(verdict.values()).items()))
-    for name, _ in companies:
-        jobs, st = results[name]
-        results[name] = ([j for j in jobs if verdict.get(id(j)) == "ok"], st)
 
     # state: what we've seen before
     state_path = Path(args.state) if args.state else out / "seen_jobs.json"
@@ -1727,7 +1791,7 @@ def main(argv=None):
         for r in rows:
             w.writerow({**r, "new": "NEW" if r["new"] else ""})
     with open(out / "companies_status.csv", "w", newline="", encoding="utf-8-sig") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(asdict(statuses[0]).keys()))
+        w = csv.DictWriter(fh, fieldnames=list(Status.__dataclass_fields__))
         w.writeheader()
         for s in statuses:
             w.writerow(asdict(s))

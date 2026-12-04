@@ -15,56 +15,50 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The two lists are crawled at the same time, on two separate machines.
+  # Each list is cut into 9 batches and all 18 batches run at the same time on separate
+  # machines (GitHub allows 20 at once for free). Then "combine" merges them into the page.
   crawl:
     strategy:
       fail-fast: false
+      max-parallel: 20
       matrix:
-        include:
-          - list: spain
-            file: companies_spain.csv
-            scope: spain
-            title: "Spain · Madrid, Barcelona & remote in Spain"
-          - list: eu_remote
-            file: companies_eu_remote.csv
-            scope: eu-remote
-            title: "EU · remote, open to Spain"
+        list: [spain, eu_remote]
+        batch: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
+    env:
+      FILE: ${{ matrix.list == 'spain' && 'companies_spain.csv' || 'companies_eu_remote.csv' }}
+      SCOPE: ${{ matrix.list == 'spain' && 'spain' || 'eu-remote' }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - name: Install
         run: |
           pip install -r requirements.txt playwright
           python -m playwright install --with-deps chromium
 
-      - name: Crawl ${{ matrix.list }}
+      - name: Crawl batch ${{ matrix.batch }}/9 of ${{ matrix.list }}
         continue-on-error: true
-        timeout-minutes: 75
+        timeout-minutes: 35
         run: |
-          python design_jobs_crawler.py ${{ matrix.file }} -o site/${{ matrix.list }} \
-            --render --browsers 4 --workers 24 \
-            --title "${{ matrix.title }}" --back-link "../" --scope ${{ matrix.scope }} \
-            --state state/seen_${{ matrix.list }}.json \
+          python design_jobs_crawler.py "$FILE" --shard ${{ matrix.batch }}/9 \
+            --raw-out raw/${{ matrix.list }}_${{ matrix.batch }}.json \
+            --render --browsers 3 --workers 16 --render-minutes 15 --scope "$SCOPE" \
             --ats-cache state/ats_cache_${{ matrix.list }}.json
-          cp site/${{ matrix.list }}/companies_status.csv state/status_${{ matrix.list }}.csv
 
       - uses: actions/upload-artifact@v4
         with:
-          name: result-${{ matrix.list }}
-          path: |
-            site/${{ matrix.list }}
-            state/seen_${{ matrix.list }}.json
-            state/ats_cache_${{ matrix.list }}.json
-            state/status_${{ matrix.list }}.csv
+          name: batch-${{ matrix.list }}-${{ matrix.batch }}
+          path: raw/
           if-no-files-found: warn
+          retention-days: 3
 
-  # Puts both lists together, saves what was seen, and builds the page.
+  # Merges the batches, saves what was seen, and builds the page.
   combine:
     needs: crawl
     if: always()
@@ -76,10 +70,25 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install
+        run: pip install -r requirements.txt
+
       - uses: actions/download-artifact@v4
         with:
-          pattern: result-*
+          pattern: batch-*
+          path: raw
           merge-multiple: true
+
+      - name: Merge batches
+        run: |
+          python design_jobs_crawler.py --merge raw/spain_*.json -o site/spain \
+            --title "Spain · Madrid, Barcelona & remote in Spain" --back-link "../" \
+            --state state/seen_spain.json --ats-cache state/ats_cache_spain.json
+          python design_jobs_crawler.py --merge raw/eu_remote_*.json -o site/eu_remote \
+            --title "EU · remote, open to Spain" --back-link "../" \
+            --state state/seen_eu_remote.json --ats-cache state/ats_cache_eu_remote.json
+          cp site/spain/companies_status.csv state/status_spain.csv
+          cp site/eu_remote/companies_status.csv state/status_eu_remote.csv
 
       - name: Build home page
         run: python build_site.py

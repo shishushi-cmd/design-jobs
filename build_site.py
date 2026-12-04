@@ -37,7 +37,7 @@ STATUS_JS = """
         if (!run) return;                       // nothing running: no banner
         runId = run.id; wasRunning = true;
         show("&#x21bb; <b>Updating now</b> &middot; started " + t(run.run_started_at || run.created_at) +
-             " &middot; takes about 20&ndash;30 min. These are the previous results.");
+             " &middot; takes about 10 min. These are the previous results.");
         return setTimeout(poll, 5000);
       }
       var jobs = d.jobs || [], done = jobs.length && jobs.every(function(j){ return j.status === "completed"; });
@@ -45,11 +45,12 @@ STATUS_JS = """
         show("&#x2713; <b>Update finished</b> &middot; loading the new results&hellip;");
         return setTimeout(function(){ location.reload(); }, 45000);   // give GitHub Pages a moment
       }
-      var crawling = jobs.filter(function(j){ return /^crawl/.test(j.name) && j.status !== "completed"; });
-      var lists = crawling.map(function(j){ return /spain/i.test(j.name) ? "Spain" : "EU"; });
-      var label = lists.length ? "checking the " + lists.join(" and ") + " list" + (lists.length > 1 ? "s" : "")
+      var batches = jobs.filter(function(j){ return /^crawl/.test(j.name); });
+      var left = batches.filter(function(j){ return j.status !== "completed"; }).length;
+      var label = batches.length && left ? "checking companies (" + (batches.length - left) + " of " +
+                    batches.length + " batches done)"
                 : jobs.some(function(j){ return /^(combine|publish)/.test(j.name) && j.status !== "completed"; })
-                ? "publishing" : "starting";
+                ? "putting the results together" : "starting";
       show("&#x21bb; <b>Updating now</b> &middot; " + label + " &middot; these are the previous results; " +
            "the page refreshes by itself when it's done.");
       setTimeout(poll, 90000);

@@ -43,6 +43,9 @@ The other columns are optional notes. The crawler only needs the name and the we
 
 ## How it works
 
+Each run splits the two lists into 18 batches that run **at the same time** on separate GitHub machines, then merges them into the page. A full run takes about 10 minutes.
+
+
 1. **It finds the careers page.** It looks for homepage links like *careers, jobs, join us, trabaja con nosotros, empleo* and tries common paths such as `/careers`. If a list entry already points to a careers site, it starts there.
 2. **It finds the company's job board.** First it looks for one linked from the website. If there isn't one, or the website blocks bots, it asks Greenhouse (US and EU), Lever, Ashby, Workable, SmartRecruiters, Recruitee and Personio directly whether the company has a board. A board only counts if its company name matches. Findings are remembered in `state/ats_cache.json`. Then **it reads the hiring system's public job feed.** It recognises Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, SmartRecruiters, BambooHR, Breezy and Workday. These feeds are the most reliable source and include the location. It also reads Teamtailor, JOIN, Factorial, Homerun, Jobvite and Pinpoint pages.
 3. **Otherwise it reads the page itself.** It uses `schema.org/JobPosting` data where present, then links and headings that look like job titles. It skips menus and footers, so an agency's "UX/UI Design" services page doesn't count as a job.
