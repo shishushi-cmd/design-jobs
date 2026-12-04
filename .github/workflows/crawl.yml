@@ -52,6 +52,8 @@ jobs:
       - name: Remember seen jobs
         run: |
           date -u +"%Y-%m-%dT%H:%MZ" > state/last_run.txt
+          cp site/spain/companies_status.csv state/status_spain.csv 2>/dev/null || true
+          cp site/eu-remote/companies_status.csv state/status_eu_remote.csv 2>/dev/null || true
           git config user.name "design-jobs-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state
