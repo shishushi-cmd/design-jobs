@@ -22,7 +22,7 @@ It updates by itself every morning at about 07:20 Madrid time.
 ## Everyday use
 
 - While a run is going, a yellow **Updating now** banner shows at the top, with the previous results underneath. The page reloads itself when the run is done.
-- Each role shows **Posted [date]** when the job board gives a publication date. Otherwise it shows **Found [date]**, the day the crawler first saw it. Newest roles come first.
+- Each role shows **Posted [date]** when the job board or the ad gives a publication date. If there's no date, none is shown. Newest roles come first.
 - Open the **Design jobs** icon. New roles have a green **NEW** badge, and **New only** hides everything else.
 - Type in the filter box to narrow the list, for example `senior`, `barcelona` or `research`.
 - **Run now** (at the bottom of the home page) opens GitHub. Tap *Run workflow* there to refresh outside the morning schedule.

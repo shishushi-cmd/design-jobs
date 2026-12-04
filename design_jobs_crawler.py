@@ -703,7 +703,7 @@ def _date(v) -> str:
         m = re.search(r"(\d{4}-\d{2}-\d{2})", v)
         if m:
             return m.group(1)
-        m = re.search(r"posted\s+(today|yesterday|(\d+)\+?\s+days?\s+ago)", v, re.I)
+        m = re.search(r"posted\s+(today|yesterday|(\d+)\s+days?\s+ago)", v, re.I)   # "30+ days" isn't a date
         if m:
             days = 0 if m.group(1).lower() == "today" else 1 if m.group(1).lower() == "yesterday" \
                 else int(m.group(2))
@@ -1465,8 +1465,7 @@ def write_report(path: Path, rows, statuses, started, title="Design vacancies", 
         lvl_label = "Level not stated" if lvl == "unstated" else lvl.capitalize()
         meta = " · ".join(x for x in (lvl_label, r["location"], r["department"]) if x)
         since = r["first_seen"][:10]
-        when = (f"Posted {_pretty_date(r['posted'])}" if r.get("posted")
-                else f"Found {_pretty_date(since)}")
+        when = f"Posted {_pretty_date(r['posted'])}" if r.get("posted") else ""
         search = e(" ".join([r["company"], r["title"], r.get("level", ""), r["location"],
                              r["department"]]).lower())
         cards.append(
@@ -1475,7 +1474,7 @@ def write_report(path: Path, rows, statuses, started, title="Design vacancies", 
             f'href="{e(r["url"])}" target="_blank" rel="noopener">'
             f'<div class="top"><span class="co">{e(r["company"])}</span>'
             f'<span class=right>{"<span class=badge>NEW</span> " if r["new"] else ""}'
-            f'<span class=since>{e(when)}</span></span></div>'
+            f'{f"<span class=since>{e(when)}</span>" if when else ""}</span></div>'
             f'<div class="title">{e(r["title"])}</div><div class="meta">{e(meta)}</div></a>')
     manual = [s for s in statuses if s.note]
     manual_rows = "".join(
