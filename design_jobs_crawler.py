@@ -1720,7 +1720,8 @@ def read_companies(path: str) -> list[tuple[str, str]]:
             url = "https://" + url
         if not name:
             name = site_root(urlparse(url).hostname).split(".")[0].replace("-", " ").title()
-        if board_col is not None and len(parts) > board_col and parts[board_col].startswith("http"):
+        if board_col is not None and len(parts) > board_col \
+                and parts[board_col].startswith(("http", "feed:")):
             JOB_BOARDS[name] = parts[board_col]
         out.append((name, url))
     return list(dict.fromkeys(out))
