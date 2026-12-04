@@ -11,6 +11,10 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "37signals.com/jobs": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "atlassian.com/company/careers": {
   "checked": "2026-12-04",
   "hits": []
@@ -27,7 +31,15 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "bfl.ai/careers": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "bitrise.io/": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "bitrise.io/careers": {
   "checked": "2026-12-04",
   "hits": []
  },
@@ -36,6 +48,10 @@
   "hits": []
  },
  "cal.com/jobs": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "careers.prezly.com/": {
   "checked": "2026-12-04",
   "hits": []
  },
@@ -48,6 +64,16 @@
   "hits": []
  },
  "cloudtalk.io/": {
+  "checked": "2026-12-04",
+  "hits": [
+   [
+    "workable",
+    "cloudtalk",
+    ""
+   ]
+  ]
+ },
+ "cloudtalk.io/call-center-integration-for-talentpop": {
   "checked": "2026-12-04",
   "hits": [
    [
@@ -89,6 +115,10 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "github.careers/careers-home": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "github.com/about/careers": {
   "checked": "2026-12-04",
   "hits": []
@@ -113,7 +143,15 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "it.everli.com/company/careers": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "jobbatical.com/": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "jobbatical.com/solutions/immigration-support-talent-acquisition-manager": {
   "checked": "2026-12-04",
   "hits": []
  },
@@ -129,7 +167,15 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "linuxfoundation.org/careers": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "lumenalta.com/careers": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "lumenalta.com/remote-jobs": {
   "checked": "2026-12-04",
   "hits": []
  },
@@ -142,6 +188,16 @@
   "hits": []
  },
  "modash.io/": {
+  "checked": "2026-12-04",
+  "hits": [
+   [
+    "workable",
+    "modash",
+    ""
+   ]
+  ]
+ },
+ "modash.io/careers": {
   "checked": "2026-12-04",
   "hits": [
    [
@@ -195,11 +251,19 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "serpapi.com/careers": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "serpapi.com/team": {
   "checked": "2026-12-04",
   "hits": []
  },
  "shopify.com/careers": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "sketch.com/careers": {
   "checked": "2026-12-04",
   "hits": []
  },
@@ -212,6 +276,10 @@
   "hits": []
  },
  "softwaremill.com/join-us": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "stackoverflow.co/company/careers": {
   "checked": "2026-12-04",
   "hits": []
  },
@@ -231,6 +299,10 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "talkable.com/jobs": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "taxdoo.com/en/careers": {
   "checked": "2026-12-04",
   "hits": []
@@ -239,11 +311,23 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "tequipy.com/careers": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "thoughtbot.com/jobs": {
   "checked": "2026-12-04",
   "hits": []
  },
+ "todoist.com/careers": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "tyk.io/careers": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "tyk.io/tyk-current-vacancies": {
   "checked": "2026-12-04",
   "hits": []
  },
@@ -259,7 +343,19 @@
   "checked": "2026-12-04",
   "hits": []
  },
+ "wikimediafoundation.org/jobs": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "x-team.com/careers": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
  "x-team.com/join": {
+  "checked": "2026-12-04",
+  "hits": []
+ },
+ "xwp.co/about/careers": {
   "checked": "2026-12-04",
   "hits": []
  },
