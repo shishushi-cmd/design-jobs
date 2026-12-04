@@ -19,11 +19,16 @@ def main(urls):
                     if r.request.resource_type in ("xhr", "fetch") or "json" in ct:
                         body = ""
                         try:
-                            body = r.text()[:300].replace("\n", " ")
+                            body = r.text()[:1500].replace("\n", " ")
                         except Exception:
                             pass
-                        seen.append((r.status, r.request.method, r.url[:220], ct[:30],
-                                     (r.request.post_data or "")[:300], body))
+                        noise = ("google", "doubleclick", "facebook", "onetrust", "cookielaw", "hotjar",
+                                 "segment", "bing", "linkedin", "tiktok", "clarity", "newrelic",
+                                 "sentry", "demdex", "analytics", "cdn-cgi", "challenges.cloudflare",
+                                 "myworkdaycdn", "intercom", "hubspot", "gdpr")
+                        if not any(n in r.url for n in noise):
+                            seen.append((r.status, r.request.method, r.url, ct[:30],
+                                         (r.request.post_data or "")[:600], body))
                 except Exception:
                     pass
             page.on("response", on_resp)
@@ -40,14 +45,15 @@ def main(urls):
                 print("  text:", txt)
                 links = page.eval_on_selector_all("a[href]", "els => els.map(e => e.href)")
                 jl = [l for l in links if any(k in l.lower() for k in ("job", "oferta", "position", "vacan", "career"))]
-                print("  job-ish links:", len(jl), jl[:8])
+                jl = list(dict.fromkeys(jl))
+                print("  job-ish links:", len(jl), jl[:40])
             except Exception as ex:
                 print("  page:", type(ex).__name__)
             for s in seen[:40]:
                 print("  XHR", s[0], s[1], s[2], s[3])
                 if s[4]:
                     print("      POST", s[4])
-                print("      ", s[5][:300])
+                print("      ", s[5][:1500])
             ctx.close()
         b.close()
 

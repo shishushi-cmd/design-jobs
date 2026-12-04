@@ -632,7 +632,8 @@ class Fetcher:
 
     def post_json(self, url: str, payload: dict):
         r = self.request("POST", url, json=payload,
-                         headers={"Accept": "application/json", "Content-Type": "application/json"})
+                         headers={"Accept": "application/json", "Content-Type": "application/json",
+                                  **getattr(self._local, "extra_headers", {})})
         if r is None or not r.ok:
             return None
         try:
@@ -888,7 +889,15 @@ def ats_workday(f, t, extra):
     api = f"{host}/wday/cxs/{t}/{site}/jobs"
     first = f.post_json(api, {"appliedFacets": {}, "limit": 1, "offset": 0, "searchText": ""})
     if not isinstance(first, dict):
-        return None
+        # Some tenants want the session cookie and CSRF token the board page sets first.
+        f.request("GET", f"{host}/{site}")
+        tok = f.session.cookies.get("CALYPSO_CSRF_TOKEN")
+        if tok:
+            f._local.extra_headers = {"X-Calypso-Csrf-Token": tok}
+        first = f.post_json(api, {"appliedFacets": {}, "limit": 1, "offset": 0, "searchText": ""})
+        if not isinstance(first, dict):
+            f._local.extra_headers = {}
+            return None
     out, seen = [], set()
     # Workday boards can hold thousands of jobs, so search server-side for design terms.
     for q in ("design", "designer", "UX", "user research", "graphic", "brand", "visual",
