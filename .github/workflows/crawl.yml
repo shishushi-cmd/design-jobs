@@ -14,10 +14,6 @@ concurrency:
   group: design-jobs
   cancel-in-progress: false
 
-env:
-  # Jobs whose location mentions only these places are dropped (anything also naming Europe/Spain is kept).
-  NOT_EU: 'united states|\busa?\b|\bu\.s\.|canada|north america|latin america|south america|latam|americas|apac|asia|india|australia|new zealand|brazil|mexico|argentina|colombia|japan|singapore|philippines'
-
 jobs:
   crawl:
     runs-on: ubuntu-latest
@@ -39,20 +35,16 @@ jobs:
         timeout-minutes: 75
         run: |
           python design_jobs_crawler.py companies_spain.csv -o site/spain --render \
-            --title "Spain · Madrid, Barcelona & remote" --back-link "../" \
-            --state state/seen_spain.json \
-            --location 'madrid|barcelona|spain|españa|espana|catalonia|catalunya|cataluña|sant cugat|alcobendas|pozuelo|las rozas|tres cantos|remote|remoto|teletrabajo|europe|emea|anywhere' \
-            --location-exclude "$NOT_EU"
+            --title "Spain · Madrid, Barcelona & remote in Spain" --back-link "../" \
+            --scope spain --state state/seen_spain.json --ats-cache state/ats_cache.json
 
       - name: EU (remote only)
         continue-on-error: true
         timeout-minutes: 75
         run: |
           python design_jobs_crawler.py companies_eu_remote.csv -o site/eu-remote --render \
-            --title "EU · remote only" --back-link "../" \
-            --state state/seen_eu_remote.json \
-            --location 'remote|remoto|anywhere|worldwide|global|distributed|europe|emea|\beu\b|spain|españa' \
-            --location-exclude "$NOT_EU"
+            --title "EU · remote, open to Spain" --back-link "../" \
+            --scope eu-remote --state state/seen_eu_remote.json --ats-cache state/ats_cache.json
 
       - name: Build home page
         run: python build_site.py

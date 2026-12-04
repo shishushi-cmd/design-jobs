@@ -58,45 +58,44 @@ DEFAULT_UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like G
               "Chrome/124.0 Safari/537.36 design-jobs-crawler/1.0")
 
 # --------------------------------------------------------------------------- keywords
-# Role titles in English, Spanish, Catalan, German, French, Italian, Dutch and Portuguese.
-# Covers product, UX/UI, interaction, service, visual, graphic, communication, brand,
-# motion, digital, web, marketing, editorial, packaging, presentation, 3D and illustration
-# roles, plus UX writing/content design, UX research and art direction.
-# "\w*designer" also catches compounds like Grafikdesigner, Kommunikationsdesignerin.
+# Communication & visual design roles, in English, Spanish, Catalan, German, French, Italian,
+# Dutch and Portuguese: graphic, brand, communication, visual, motion, digital, marketing, web,
+# editorial, packaging, presentation, social/campaign and 3D designers, illustrators and art
+# directors. A title must name a role ("Brand Designer", "Diseñador/a gráfico/a"); section names
+# like "Product Design" or "Design & UX" never count. "\w*designer" also catches compounds such as
+# Grafikdesigner and Kommunikationsdesignerin.
 _ROLE_NOUNS = [
-    r"\w*designer(?:in|innen|s)?",                       # graphic/brand/communication/... designer
-    r"\w*gestalter(?:in)?",                              # Mediengestalter, Kommunikationsgestalter (DE)
-    r"dise[ñn]ador(?:a|es|as)?(?:/a)?", r"dissenyador(?:a|s)?",     # ES, CA
-    r"graphiste", r"concepteur(?:rice)?\s+(?:ux|ui|graphique|r[ée]dacteur)",   # FR
-    r"grafic[oa]", r"gr[aá]fic[oa]\s+(?:designer|digital)",                # IT, PT
-    r"vormgever", r"ontwerper",                                            # NL
+    r"\w*designer(?:in|innen|s)?",
+    r"\w*gestalter(?:in)?",                                          # Mediengestalter (DE)
+    r"dise[ñn]ador(?:a|es|as)?(?:/a)?", r"dissenyador(?:a|s)?",      # ES, CA
+    r"graphiste", r"concepteur(?:rice)?\s+graphique",                 # FR
+    r"grafic[oa]", r"gr[aá]fic[oa]\s+(?:designer|digital)",           # IT, PT
+    r"vormgever", r"ontwerper",                                       # NL
     r"maquetador(?:a)?", r"ilustrador(?:a)?", r"il[·.]?lustrador(?:a)?", r"illustrat(?:or|rice|eur)",
-    r"(?:ux|ui|design|user|ux/ui|ui/ux)\s+(?:researcher|writer|lead|manager|director|engineer|"
-    r"strategist|architect|technologist|specialist|consultant|analyst)",
-    r"content\s+designer", r"ux\s+copywriter", r"user\s+researcher", r"design\s+researcher",
-    r"head\s+of\s+(?:design|ux|brand|creative)", r"(?:art|creative|design)\s+director",
-    r"director(?:a)?\s+(?:de\s+arte|creativ[oa]|de\s+dise[ñn]o)",
-    r"directeur\s+artistique", r"directrice\s+artistique", r"direttore\s+creativo",
+    r"art\s+director", r"director(?:a)?\s+de\s+arte", r"directeur\s+artistique",
+    r"directrice\s+artistique", r"art\s+direction",
     r"visualizer", r"motion\s+graphics?\s+(?:artist|designer)", r"3d\s+(?:artist|designer|generalist)",
 ]
-# Broad: used for titles that are certainly jobs (ATS feeds, schema.org, job links).
-DESIGN_TERMS = _ROLE_NOUNS + [
-    r"design", r"\w+design", r"ux", r"user\s+experience", r"user\s+interface",
-    r"user\s+research", r"ux\s+writ(?:er|ing)", r"design\s*ops",
-    r"dise[ñn]o", r"disseny", r"gestaltung", r"conception\s+graphique",
-]
-# Strict: used where we can't be sure the text is a job (headings, non-job links).
+DESIGN_TERMS = list(_ROLE_NOUNS)
 ROLE_TERMS = list(_ROLE_NOUNS)
-# Design roles outside digital/communication design, and hardware "design", to drop.
+# Roles to drop: UX/UI, product, interaction and service design, research, design systems,
+# developer/engineer titles, plus non-communication "design" (fashion, interior, game, hardware...).
 EXCLUDE_TERMS = [
+    r"ux", r"ui", r"u\.x\.", r"user\s+(?:experience|interface|research\w*)", r"usability",
+    r"product\s+design\w*", r"dise[ñn]ador(?:a|/a)?\s+de\s+producto", r"dise[ñn]o\s+de\s+producto", r"interaction\s+design\w*",
+    r"service\s+design\w*", r"(?:customer|learning)\s+experience", r"cx", r"research\w*",
+    r"content\s+design\w*", r"design\s+systems?", r"design\s*ops", r"design\s+(?:engineer|technologist)",
+    r"conversation(?:al)?\s+design\w*", r"developer\w*", r"engineer\w*", r"architect\w*",
+    r"analyst", r"strateg\w*", r"salesforce", r"front[\s-]?end", r"programador\w*",
+    r"desarrollador\w*", r"ingenier\w*", r"app\s+designer", r"mobile\s+designer",
     r"asic", r"fpga", r"pcb", r"vlsi", r"rtl", r"circuit", r"silicon", r"analog",
     r"verification", r"mechanical", r"electrical", r"hardware", r"chip", r"interior",
     r"civil", r"structural", r"instructional", r"fashion", r"textile", r"jewell?ery",
     r"footwear", r"apparel", r"kitchen", r"landscape", r"lighting", r"sound", r"audio",
     r"floral", r"hvac", r"piping", r"bim", r"cad", r"mep", r"solutions?\s+design\w*",
-    r"network\s+design\w*", r"system\s+design\s+engineer", r"test\s+design\w*",
-    r"database\s+design\w*", r"(?:game|level|narrative|systems|combat|quest|economy|"
-    r"gameplay|mission|encounter)\s+designer", r"moda", r"interiorismo", r"innenarchitekt\w*",
+    r"network\s+design\w*", r"test\s+design\w*", r"database\s+design\w*",
+    r"(?:game|level|narrative|systems|combat|quest|economy|gameplay|mission|encounter)\s+design\w*",
+    r"moda", r"interiorismo", r"innenarchitekt\w*", r"industrial\s+design\w*",
 ]
 
 
@@ -210,27 +209,152 @@ def description_from_json(d) -> str:
     return _desc(*parts)
 
 
-def fetch_description(f: "Fetcher", job: "Job") -> str:
-    if job.description and len(job.description) > 200:
-        return job.description
-    if job.desc_url:
+# --------------------------------------------------------------------------- location
+_MADBCN = (r"madrid|barcelona|catalonia|catalunya|catalu[ñn]a|sant\s+cugat|alcobendas|pozuelo|"
+           r"las\s+rozas|tres\s+cantos|majadahonda|boadilla|getafe|legan[eé]s|"
+           r"san\s+sebasti[aá]n\s+de\s+los\s+reyes|l'?hospitalet|badalona|cornell[aà]|viladecans|"
+           r"martorell|terrassa|sabadell|sant\s+joan\s+desp[ií]|el\s+prat|castelldefels|"
+           r"granollers|matar[oó]|esplugues|sant\s+boi|rub[ií]")
+MADBCN_RE = re.compile(r"\b(?:" + _MADBCN + r")\b", re.I)
+SPAIN_RE = re.compile(r"\b(?:spain|espa[ñn]a|espanya|spanien|espagne|spagna)\b", re.I)
+SPAIN_CODE_RE = re.compile(r"(?:^|[\s,(/-])(?:ES|ESP)(?:$|[\s,)/-])")   # location field only
+OTHER_ES_RE = re.compile(
+    r"\b(?:valencia|val[eè]ncia|m[aá]laga|sevilla|seville|bilbao|zaragoza|alicante|palma|mallorca|"
+    r"granada|murcia|vigo|coru[ñn]a|valladolid|pamplona|donostia|san\s+sebasti[aá]n|santander|"
+    r"oviedo|gij[oó]n|c[oó]rdoba|c[aá]diz|tenerife|las\s+palmas|castell[oó]n|girona|tarragona|"
+    r"lleida|elche|salamanca|le[oó]n|burgos|vitoria|logro[ñn]o|almer[ií]a|huelva|ja[eé]n)\b", re.I)
+OTHER_PLACE_RE = re.compile(
+    r"\b(?:united\s+kingdom|uk|u\.k\.|england|scotland|wales|ireland|dublin|london|manchester|"
+    r"edinburgh|bristol|germany|deutschland|berlin|munich|m[uü]nchen|hamburg|cologne|k[oö]ln|"
+    r"frankfurt|stuttgart|d[uü]sseldorf|france|paris|lyon|marseille|toulouse|portugal|lisbon|lisboa|"
+    r"porto|braga|italy|italia|milan|milano|rome|roma|turin|torino|netherlands|holland|amsterdam|"
+    r"rotterdam|utrecht|the\s+hague|eindhoven|belgium|brussels|bruxelles|ghent|antwerp|austria|"
+    r"vienna|wien|switzerland|zurich|z[uü]rich|geneva|gen[eè]ve|basel|lausanne|poland|polska|"
+    r"warsaw|warszawa|krak[oó]w|cracow|wroc[lł]aw|gda[nń]sk|pozna[nń]|czech|czechia|prague|praha|"
+    r"brno|slovakia|bratislava|hungary|budapest|romania|bucharest|cluj|bulgaria|sofia|greece|athens|"
+    r"denmark|copenhagen|sweden|stockholm|gothenburg|malm[oö]|norway|oslo|finland|helsinki|estonia|"
+    r"tallinn|latvia|riga|lithuania|vilnius|kaunas|cyprus|limassol|nicosia|malta|croatia|zagreb|"
+    r"slovenia|ljubljana|serbia|belgrade|ukraine|kyiv|kiev|lviv|turkey|t[uü]rkiye|istanbul|israel|"
+    r"tel\s+aviv|united\s+states|usa|us|u\.s\.|america|new\s+york|nyc|san\s+francisco|"
+    r"los\s+angeles|seattle|austin|boston|chicago|denver|miami|atlanta|canada|toronto|vancouver|"
+    r"montreal|mexico|m[eé]xico|cdmx|brazil|brasil|s[aã]o\s+paulo|argentina|buenos\s+aires|colombia|"
+    r"bogot[aá]|medell[ií]n|chile|peru|lima|uruguay|montevideo|india|bangalore|bengaluru|mumbai|"
+    r"delhi|gurgaon|hyderabad|pune|chennai|singapore|philippines|manila|makati|taguig|australia|"
+    r"sydney|melbourne|new\s+zealand|auckland|japan|tokyo|china|shanghai|beijing|shenzhen|"
+    r"hong\s+kong|taiwan|taipei|korea|seoul|dubai|abu\s+dhabi|uae|saudi|riyadh|qatar|doha|"
+    r"south\s+africa|cape\s+town|johannesburg|nigeria|lagos|kenya|nairobi|egypt|cairo|morocco|"
+    r"casablanca|indonesia|jakarta|malaysia|kuala\s+lumpur|thailand|bangkok|vietnam)\b", re.I)
+REMOTE_RE = re.compile(
+    r"\b(?:remote|remoto|remota|teletrabajo|telework\w*|work\s+from\s+home|wfh|home[\s-]?office|"
+    r"distributed|fully\s+remote|remote[\s-]first|anywhere|en\s+remoto|a\s+distancia|"
+    r"t[eé]l[eé]travail|homeoffice|mobiles\s+arbeiten)\b", re.I)
+HYBRID_RE = re.compile(r"\b(?:hybrid|h[ií]brido|hybride|in[\s-]office|on[\s-]?site|presencial)\b", re.I)
+EU_WIDE_RE = re.compile(r"\b(?:europe|european|eu|eea|emea|anywhere|worldwide|global|cet|cest)\b", re.I)
+# In a job ad's text, Europe-wide remote must be stated explicitly.
+EU_REMOTE_TEXT_RE = re.compile(
+    r"(?:(?:remote(?:ly)?|anywhere|based|located|live|work(?:ing)?)\s+(?:\w+\s+){0,3}"
+    r"(?:in|within|across|from)\s+(?:the\s+)?(?:europe|eu|emea|european\s+union|spain|the\s+world)\b"
+    r"|remote\s*[-–(,/:]\s*(?:europe|eu|emea|spain|worldwide|anywhere|global)\b"
+    r"|\b(?:europe|eu|emea|spain)\s*[-–(,/]\s*remote"
+    r"|european\s+time\s*zones?|\bcet\s*[±+-]|work\s+from\s+anywhere|anywhere\s+in\s+the\s+world)",
+    re.I)
+
+
+def _has_place(loc: str) -> bool:
+    return bool(MADBCN_RE.search(loc) or SPAIN_RE.search(loc) or SPAIN_CODE_RE.search(loc)
+                or OTHER_ES_RE.search(loc) or OTHER_PLACE_RE.search(loc))
+
+
+def location_in_spain(loc: str, text: str = "") -> str | None:
+    """Spain list: a job in Madrid/Barcelona (incl. metro area) or remote within Spain.
+    Returns the location to show, or None. A location field naming another place wins over
+    the ad's text, so "London" stays out even if the ad mentions a Madrid office."""
+    loc = loc or ""
+    if _has_place(loc):
+        if MADBCN_RE.search(loc):
+            return loc
+        if SPAIN_RE.search(loc) or SPAIN_CODE_RE.search(loc):
+            if OTHER_ES_RE.search(loc) and not REMOTE_RE.search(loc):
+                return None          # another Spanish city, in the office
+            return loc
+        if OTHER_ES_RE.search(loc) and REMOTE_RE.search(loc) and not OTHER_PLACE_RE.search(loc):
+            return loc               # remote within Spain, listed with a home-base city
+        return None
+    # No place in the location field (empty, "Remote", "Europe"): read the ad itself.
+    text = text or ""
+    head = text[:800]
+    m = MADBCN_RE.search(text)
+    if m and not OTHER_PLACE_RE.search(head):
+        return (loc + " · " if loc else "") + m.group(0).title() + " (from ad)"
+    if SPAIN_RE.search(text) and REMOTE_RE.search(loc + " " + text) and not OTHER_PLACE_RE.search(head):
+        return (loc + " · " if loc else "") + "Spain (from ad)"
+    return None
+
+
+def location_eu_remote(loc: str, text: str = "") -> str | None:
+    """EU list: a remote job someone living in Spain can take (remote in Spain, the EU,
+    Europe, EMEA or anywhere). "Remote - Germany" or an office job is out."""
+    loc = loc or ""
+    remote_loc = bool(REMOTE_RE.search(loc))
+    if _has_place(loc):
+        if not remote_loc:
+            return None
+        if SPAIN_RE.search(loc) or SPAIN_CODE_RE.search(loc) or MADBCN_RE.search(loc) \
+                or EU_WIDE_RE.search(loc):
+            return loc
+        return None              # remote, but only for another country
+    if HYBRID_RE.search(loc) and not remote_loc:
+        return None
+    if remote_loc and EU_WIDE_RE.search(loc):
+        return loc               # "Remote - EMEA", "Remote (Europe)"
+    if text and EU_REMOTE_TEXT_RE.search(text):
+        return (loc or "Remote") + " · Europe (from ad)"
+    return None
+
+
+_POSTING_SIGNALS = re.compile(
+    r"\b(?:apply|application|aplicar|aplica|inscr[ií]bete|postula|candidat\w*|bewerb\w*|postuler|"
+    r"responsibilit\w*|requirements?|qualifications?|requisitos|responsabilidades|funciones|"
+    r"what\s+you.ll\s+do|what\s+we.re\s+looking\s+for|about\s+the\s+role|the\s+role|your\s+role|"
+    r"your\s+profile|tu\s+perfil|qu[eé]\s+buscamos|ofrecemos|we\s+offer|benefits|beneficios|"
+    r"years\s+of\s+experience|a[ñn]os\s+de\s+experiencia|you\s+will|you.ll|full[\s-]time|"
+    r"jornada|contrat\w*|salary|salario)\b", re.I)
+
+
+def looks_like_job_ad(text: str) -> bool:
+    """True if a page reads like a real job ad, not a section or category page."""
+    if not text or len(text) < 400:
+        return False
+    return len({m.group(0).lower() for m in _POSTING_SIGNALS.finditer(text)}) >= 3
+
+
+def fetch_details(f: "Fetcher", job: "Job") -> tuple[str, str, bool]:
+    """(description text, location found on the ad, whether it is a real job ad)."""
+    text = job.description or ""
+    loc, is_ad = "", job.source != "html-link"
+    if len(text) < 200 and job.desc_url:
         d = f.get_json(job.desc_url)
         if d:
-            text = description_from_json(d)
-            if text:
-                return text
-    if job.url:
+            text = description_from_json(d) or text
+    need_page = len(text) < 200 or job.source == "html-link" or not job.location
+    if need_page and job.url:
         res = f.get_html(job.url)
         if res:
             soup = BeautifulSoup(res[1], PARSER)
             for j in jsonld_jobs(soup, job.url, job.company):
-                if j.description:
-                    return j.description
+                is_ad = True
+                loc = loc or j.location
+                if j.description and len(text) < 200:
+                    text = j.description
             for t in soup(["nav", "footer", "header", "script", "style", "noscript", "template", "form"]):
                 t.decompose()
             main = soup.find("main") or soup.find("article") or soup.body or soup
-            return clean(main.get_text(" "))[:6000]
-    return job.description
+            page_text = clean(main.get_text(" "))[:8000]
+            if len(text) < 200:
+                text = page_text
+            if not is_ad:
+                is_ad = looks_like_job_ad(page_text)
+    return text, loc, is_ad
 
 
 def language_allowed(lang: str, languages: set[str]) -> bool:
@@ -326,7 +450,7 @@ BOARD_URL = {
 # ("Remote - Europe or US" stays).
 EUROPE_HINT_RE = re.compile(r"\b(?:europe|european|emea|eu|spain|espa[ñn]a|madrid|barcelona)\b", re.I)
 
-SOURCE_RANK = {"schema.org": 1, "html-link": 2, "html-heading": 3}  # ATS feeds rank 0
+SOURCE_RANK = {"schema.org": 1, "html-link": 2}  # ATS feeds rank 0
 
 
 # --------------------------------------------------------------------------- data
@@ -431,11 +555,16 @@ class Fetcher:
             self._local.s = s
         return s
 
+    FAST_HOSTS = {"boards-api.greenhouse.io", "boards-api.eu.greenhouse.io", "api.lever.co",
+                  "api.eu.lever.co", "api.ashbyhq.com", "apply.workable.com",
+                  "api.smartrecruiters.com"}
+
     def _throttle(self, host: str):
+        gap = min(self.delay, 0.2) if host in self.FAST_HOSTS else self.delay
         with self._lock:
             now = time.monotonic()
             at = max(now, self._next.get(host, 0.0))
-            self._next[host] = at + self.delay
+            self._next[host] = at + gap
         if at > now:
             time.sleep(at - now)
 
@@ -496,6 +625,23 @@ class Fetcher:
             return r.json()
         except ValueError:
             return None
+
+    def probe(self, url: str):
+        """One quick GET without retries (used to ask job-board APIs if a company exists).
+        Returns parsed JSON, the text for XML, or None."""
+        self._throttle(urlparse(url).netloc)
+        try:
+            r = requests.get(url, timeout=8, headers={"User-Agent": self.ua, "Accept": "application/json"})
+        except requests.RequestException:
+            return None
+        if not r.ok:
+            return None
+        if "json" in r.headers.get("Content-Type", ""):
+            try:
+                return r.json()
+            except ValueError:
+                return None
+        return r.text
 
     def get_text(self, url: str):
         r = self.request("GET", url)
@@ -726,6 +872,114 @@ ATS_HANDLERS = {
 }
 
 
+# --------------------------------------------------------------------------- ATS probing
+_LEGAL_RE = re.compile(r"\b(?:inc|ltd|llc|gmbh|sl|slu|sa|bv|ag|plc|group|grupo|technologies|"
+                       r"technology|tech|labs?|hq|the|formerly|spain|espana|global)\b")
+
+
+def _unaccent(s: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+
+def _norm_name(s: str) -> str:
+    s = _unaccent(re.sub(r"\(.*?\)", " ", s or "")).lower()
+    return re.sub(r"[^a-z0-9]+", "", _LEGAL_RE.sub(" ", s))
+
+
+def names_match(board_name: str, company: str) -> bool:
+    """Board "Datadog, Inc." matches "Datadog"; board "Docplanner" matches our
+    "Docplanner / Doctoralia"; board "Beta Pharmaceuticals" does NOT match "Beta"."""
+    nb, nc = _norm_name(board_name), _norm_name(company)
+    if not nb or not nc:
+        return False
+    return nb == nc or (len(nb) >= 4 and nc.startswith(nb))
+
+
+def slug_candidates(name: str, website: str) -> tuple[str, list[str]]:
+    """(domain label, slugs to try): feverup.com + "Fever" -> feverup, fever."""
+    root = site_root(urlparse(website).hostname).split(".")[0]
+    words = re.findall(r"[a-z0-9]+", _unaccent(re.sub(r"\(.*?\)", " ", name)).lower())
+    cands = [root, "".join(words), "-".join(words)]
+    return root, [c for c in dict.fromkeys(cands) if len(c) >= 3]
+
+
+def probe_ats(f: "Fetcher", name: str, website: str) -> list[tuple[str, str, str]]:
+    """Ask the big job-board APIs directly whether this company has a board.
+    A board counts only if its company name matches, or the slug is the company's own
+    domain name (for boards whose API doesn't say whose they are)."""
+    root, slugs = slug_candidates(name, website)
+    own = lambda slug: slug == root or (slug == _norm_name(name) and len(slug) >= 5)
+    for slug in slugs:   # Greenhouse has a US and an EU site (e.g. Fever: job-boards.eu.greenhouse.io/feverup)
+        for host, extra in (("boards-api.greenhouse.io", ""), ("boards-api.eu.greenhouse.io", "eu")):
+            d = f.probe(f"https://{host}/v1/boards/{slug}")
+            if isinstance(d, dict) and d.get("name") and names_match(d["name"], name):
+                return [("greenhouse", slug, extra)]
+    for slug in slugs:
+        d = f.probe(f"https://apply.workable.com/api/v1/widget/accounts/{slug}")
+        if isinstance(d, dict) and d.get("name") and names_match(d["name"], name):
+            return [("workable", slug, "")]
+    for slug in slugs:
+        d = f.probe(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=5")
+        if isinstance(d, dict) and d.get("content"):
+            cname = ((d["content"][0].get("company") or {}).get("name") or "")
+            if names_match(cname, name):
+                return [("smartrecruiters", slug, "")]
+    for slug in [x for x in slugs if own(x)]:
+        for api, extra in (("https://api.lever.co", ""), ("https://api.eu.lever.co", "eu")):
+            d = f.probe(f"{api}/v0/postings/{slug}?mode=json&limit=1")
+            if isinstance(d, list):
+                return [("lever", slug, extra)]
+        d = f.probe(f"https://api.ashbyhq.com/posting-api/job-board/{slug}")
+        if isinstance(d, dict) and "jobs" in d:
+            return [("ashby", slug, "")]
+        d = f.probe(f"https://{slug}.recruitee.com/api/offers/")
+        if isinstance(d, dict) and "offers" in d:
+            return [("recruitee", slug, "")]
+        for tld in ("de", "com"):
+            d = f.probe(f"https://{slug}.jobs.personio.{tld}/xml?language=en")
+            if isinstance(d, str) and "<workzag-jobs" in d:
+                return [("personio", slug, tld)]
+    return []
+
+
+class AtsCache:
+    """Remembers which job board each company uses (state/ats_cache.json), so boards are
+    only looked up once; companies with no board found are re-checked weekly."""
+
+    def __init__(self, path: str | None):
+        self.path = Path(path) if path else None
+        self.lock = threading.Lock()
+        try:
+            self.data = json.loads(self.path.read_text(encoding="utf-8")) if self.path else {}
+        except (OSError, ValueError):
+            self.data = {}
+
+    def get(self, website: str):
+        with self.lock:
+            e = self.data.get(norm_url(website))
+        if not e:
+            return None
+        if e.get("hits"):
+            return [tuple(h) for h in e["hits"]]
+        try:
+            age = (datetime.now() - datetime.fromisoformat(e.get("checked", ""))).days
+        except ValueError:
+            return None
+        return [] if age < 7 else None
+
+    def put(self, website: str, hits):
+        with self.lock:
+            self.data[norm_url(website)] = {"hits": [list(h) for h in hits],
+                                            "checked": datetime.now().date().isoformat()}
+
+    def save(self):
+        if self.path:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.lock:
+                self.path.write_text(json.dumps(self.data, indent=1, sort_keys=True), encoding="utf-8")
+
+
 def board_url(name, token, extra):
     if name == "workday":
         wd, site = extra.split("/", 1)
@@ -826,8 +1080,9 @@ def _best_title(a, text: str) -> str:
 
 
 def html_jobs(soup, page_url, company) -> tuple[int, list[Job]]:
-    """Design jobs from links and headings. Mutates soup (strips nav/footer). Returns
-    (number of job-like links, design jobs)."""
+    """Design jobs from links on a careers page. Mutates soup (strips nav/footer).
+    A link counts only if its text names a role (e.g. "Brand Designer"); each one is later
+    opened to check it is a real job ad. Returns (number of job-like links, design jobs)."""
     for t in soup(["nav", "footer", "script", "style", "noscript", "template"]):
         t.decompose()
     for h in soup.find_all("header"):
@@ -847,17 +1102,10 @@ def html_jobs(soup, page_url, company) -> tuple[int, list[Job]]:
         if jobish:
             n_joblike += 1
         title = _best_title(a, text)
-        if EXCLUDE_RE.search(title) or BARE_CATEGORY_RE.match(title):
+        if p.path.rstrip("/") == page_path or BARE_CATEGORY_RE.match(title):
             continue
-        if ROLE_RE.search(title) or (jobish and DESIGN_RE.search(title) and len(title.split()) >= 2):
+        if is_design_title(title):
             jobs.append(Job(company, title, u, "", "", "html-link"))
-    for h in soup.find_all(["h1", "h2", "h3", "h4", "h5"]):
-        if h.find_parent("a"):
-            continue
-        t = clean(h.get_text(" "))
-        if 3 <= len(t) <= 100 and ROLE_RE.search(t) and not EXCLUDE_RE.search(t) \
-                and not PROSE_RE.search(t):
-            jobs.append(Job(company, t, page_url, "", "", "html-heading"))
     return n_joblike, jobs
 
 
@@ -879,9 +1127,20 @@ def dedupe(jobs: list[Job]) -> list[Job]:
 
 # --------------------------------------------------------------------------- crawler
 class Crawler:
-    def __init__(self, fetcher: Fetcher, max_pages=8):
+    def __init__(self, fetcher: Fetcher, max_pages=8, ats_cache: "AtsCache | None" = None):
         self.f = fetcher
         self.max_pages = max_pages
+        self.cache = ats_cache or AtsCache(None)
+
+    def add_probed_boards(self, ctx: Ctx, website: str):
+        if any(n in ATS_HANDLERS for n, _, _ in ctx.ats):
+            return
+        hits = self.cache.get(website)
+        if hits is None:
+            hits = probe_ats(self.f, ctx.company, website)
+            self.cache.put(website, hits)
+        for h in hits:
+            ctx.ats.setdefault(tuple(h), "job-board lookup")
 
     def process_page(self, ctx: Ctx, html: str, url: str, depth: int) -> list[str]:
         for hit in detect_ats(html):
@@ -916,8 +1175,11 @@ class Crawler:
         ctx = Ctx(company, site_root(urlparse(website).hostname))
         res = self.f.get_html(website)
         if res is None:
-            st.note = "homepage unreachable or disallowed by robots.txt"
-            return [], st
+            self.add_probed_boards(ctx, website)
+            jobs, st = self.finish(ctx, st)
+            if not ctx.ats_jobs:
+                st.note = "website blocked the crawler and no job board was found - check by hand"
+            return jobs, st
         final, html = res
         ctx.root = site_root(urlparse(final).hostname)
         ctx.visited |= {norm_url(website), norm_url(final)}
@@ -956,6 +1218,7 @@ class Crawler:
             if nxt and d < 2:
                 queue.extend((n, d + 1) for n in nxt)
 
+        self.add_probed_boards(ctx, website)
         return self.finish(ctx, st)
 
     def finish(self, ctx: Ctx, st: Status) -> tuple[list[Job], Status]:
@@ -964,6 +1227,8 @@ class Crawler:
             jobs = handler(self.f, token, extra) if handler else None
             if jobs is not None:
                 ctx.ats_jobs += jobs
+                continue
+            if ctx.ats.get((name, token, extra)) == "job-board lookup":
                 continue
             b = board_url(name, token, extra)
             if b:  # no feed (or feed failed): read the hosted job board as HTML
@@ -977,10 +1242,14 @@ class Crawler:
 
         st.careers_pages = " | ".join(dict.fromkeys(ctx.careers_pages))
         st.ats = ", ".join(dict.fromkeys(f"{n}:{t}" for n, t, _ in ctx.ats))
+        if ctx.ats_jobs:
+            st.note = ""
         st.listings_seen = len(ctx.ats_jobs) + ctx.schema_count + ctx.joblike_links
         st.design_jobs = len(jobs)
-        if not ctx.careers_pages and not ctx.ats:
-            st.note = "no careers page found"
+        if ctx.ats_jobs:
+            pass
+        elif not ctx.careers_pages and not ctx.ats:
+            st.note = "no careers page or job board found - check by hand"
         elif not ctx.ats_jobs and ctx.schema_count == 0 and ctx.joblike_links < 3:
             st.note = "careers page found but listings not readable (JS-rendered?) - try --render or check by hand"
         return jobs, st
@@ -1157,6 +1426,11 @@ def main(argv=None):
     ap.add_argument("--max-pages", type=int, default=8, help="pages fetched per company site (default 8)")
     ap.add_argument("--delay", type=float, default=1.0, help="seconds between requests to one host")
     ap.add_argument("--timeout", type=float, default=15.0)
+    ap.add_argument("--scope", choices=["spain", "eu-remote", "any"], default="any",
+                    help="spain: only jobs in Madrid/Barcelona or remote within Spain; eu-remote: only "
+                         "remote jobs open to someone in Spain (Spain/EU/Europe/EMEA/anywhere); "
+                         "any: no location rule beyond --location")
+    ap.add_argument("--ats-cache", help="file that remembers each company's job board between runs")
     ap.add_argument("--location", help='regex, e.g. "madrid|spain|remote"; jobs with no location are kept')
     ap.add_argument("--location-exclude",
                     help='regex; drop jobs whose location matches, e.g. "united states|canada|india"')
@@ -1211,7 +1485,9 @@ def main(argv=None):
         with print_lock:
             print(msg, file=sys.stderr, flush=True)
 
-    crawler = Crawler(Fetcher(args.delay, args.timeout, args.user_agent), args.max_pages)
+    t0 = time.monotonic()
+    cache = AtsCache(args.ats_cache)
+    crawler = Crawler(Fetcher(args.delay, args.timeout, args.user_agent), args.max_pages, cache)
     results: dict[str, tuple[list[Job], Status]] = {}
     log(f"Crawling {len(companies)} companies with {args.workers} workers...")
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
@@ -1230,8 +1506,10 @@ def main(argv=None):
         log("Rendering pages we couldn't read...")
         render_pass(crawler, companies, results, log, args.render_minutes)
 
-    # Filters: location, then seniority, then language (the language check reads each ad,
-    # so it runs last, on the few jobs that are left).
+    cache.save()
+
+    # Filters. Title first (role + seniority), then each remaining ad is opened once to confirm
+    # it's a real job ad, find its location if the listing had none, and check its language.
     def location_ok(j):
         if not j.location:
             return True
@@ -1241,23 +1519,47 @@ def main(argv=None):
 
     for name, _ in companies:
         jobs, st = results[name]
-        results[name] = ([j for j in jobs if location_ok(j) and level_allowed(job_level(j.title), levels)], st)
-    if languages:
-        todo = [j for name, _ in companies for j in results[name][0]]
-        log(f"Checking the language of {len(todo)} job ads...")
+        results[name] = ([j for j in jobs if is_design_title(j.title)
+                          and level_allowed(job_level(j.title), levels)
+                          and (args.scope != "any" or location_ok(j))], st)
+    todo = [j for name, _ in companies for j in results[name][0]]
+    log(f"Reading {len(todo)} job ads (real ad? where? which language?)...")
+    verdict: dict[int, str] = {}
 
-        def check(j):
-            try:
-                j.description = fetch_description(crawler.f, j)
-            except Exception:
-                pass
-            j.language = detect_language(j.description, j.title)
+    def check(j):
+        try:
+            text, loc, is_ad = fetch_details(crawler.f, j)
+        except Exception:
+            text, loc, is_ad = j.description, "", j.source != "html-link"
+        j.description = text or ""
+        if loc and not j.location:
+            j.location = loc
+        if not is_ad:
+            verdict[id(j)] = "not a job ad"
+            return
+        if args.scope == "spain":
+            where = location_in_spain(j.location, j.description)
+        elif args.scope == "eu-remote":
+            where = location_eu_remote(j.location, j.description)
+        else:
+            where = j.location
+        if args.scope != "any" and not where:
+            verdict[id(j)] = "location"
+            return
+        j.location = where or j.location
+        j.language = detect_language(j.description, j.title)
+        if languages and not language_allowed(j.language, languages):
+            verdict[id(j)] = "language"
+            return
+        verdict[id(j)] = "ok"
 
-        with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            list(pool.map(check, todo))
-        for name, _ in companies:
-            jobs, st = results[name]
-            results[name] = ([j for j in jobs if language_allowed(j.language, languages)], st)
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        list(pool.map(check, todo))
+    from collections import Counter
+    log("  " + ", ".join(f"{k}: {v}" for k, v in Counter(verdict.values()).items()))
+    for name, _ in companies:
+        jobs, st = results[name]
+        results[name] = ([j for j in jobs if verdict.get(id(j)) == "ok"], st)
 
     # state: what we've seen before
     state_path = Path(args.state) if args.state else out / "seen_jobs.json"
@@ -1300,7 +1602,7 @@ def main(argv=None):
         "check_by_hand": sum(1 for s in statuses if s.note)}, ensure_ascii=False), encoding="utf-8")
 
     new = sum(1 for r in rows if r["new"])
-    log(f"\nDone in {(datetime.now() - started).seconds}s: {len(rows)} design roles ({new} new) "
+    log(f"\nDone in {int(time.monotonic() - t0)}s: {len(rows)} design roles ({new} new) "
         f"-> {out / 'report.html'}")
 
 

@@ -1,11 +1,11 @@
 # Design jobs crawler
 
-This tool checks about 390 company websites every morning and lists their open **design** roles (product, UX/UI, visual, brand, motion, UX research, UX writing, design leadership). It reads each company's own careers page, which often has roles that never reach LinkedIn.
+This tool checks about 490 company websites every morning and lists their open **communication and visual design** roles: graphic, brand, communication, visual, motion, digital, marketing, packaging, editorial, presentation and web designers, plus illustrators and art directors. It reads each company's own job board or careers page, which often has roles that never reach LinkedIn.
 
 You get one web page with two lists. You can open it on your iPhone like an app:
 
-- **Spain · Madrid, Barcelona & remote**: 219 companies with design teams in Madrid or Barcelona, or that hire remotely in Spain (`companies_spain.csv`).
-- **EU · remote only**: 173 remote-first companies that hire across Europe (`companies_eu_remote.csv`). Only remote or Europe-wide roles are kept.
+- **Spain · Madrid, Barcelona & remote in Spain**: 284 companies with offices in Madrid or Barcelona or that hire remotely in Spain, including 65 startups funded in the last year (`companies_spain.csv`). Only jobs actually based in Madrid or Barcelona, or remote within Spain, are shown.
+- **EU · remote, open to Spain**: 203 remote-first or remote-friendly companies hiring across Europe, including 30 recently funded startups (`companies_eu_remote.csv`). Only remote jobs someone living in Spain can take are shown: remote in Spain, the EU, Europe, EMEA or anywhere. "Remote – Germany" doesn't count.
 
 The crawler runs on GitHub's servers for free, so you don't need a laptop.
 
@@ -42,18 +42,21 @@ The other columns are optional notes. The crawler only needs the name and the we
 ## How it works
 
 1. **It finds the careers page.** It looks for homepage links like *careers, jobs, join us, trabaja con nosotros, empleo* and tries common paths such as `/careers`. If a list entry already points to a careers site, it starts there.
-2. **It reads the hiring system's public job feed.** It recognises Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, SmartRecruiters, BambooHR, Breezy and Workday. These feeds are the most reliable source and include the location. It also reads Teamtailor, JOIN, Factorial, Homerun, Jobvite and Pinpoint pages.
+2. **It finds the company's job board.** First it looks for one linked from the website. If there isn't one, or the website blocks bots, it asks Greenhouse (US and EU), Lever, Ashby, Workable, SmartRecruiters, Recruitee and Personio directly whether the company has a board. A board only counts if its company name matches. Findings are remembered in `state/ats_cache.json`. Then **it reads the hiring system's public job feed.** It recognises Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, SmartRecruiters, BambooHR, Breezy and Workday. These feeds are the most reliable source and include the location. It also reads Teamtailor, JOIN, Factorial, Homerun, Jobvite and Pinpoint pages.
 3. **Otherwise it reads the page itself.** It uses `schema.org/JobPosting` data where present, then links and headings that look like job titles. It skips menus and footers, so an agency's "UX/UI Design" services page doesn't count as a job.
 4. **It renders JavaScript-only pages** in a headless browser in a second pass.
-5. **It filters by role and seniority.**
-   - **Roles kept:** product, UX/UI, interaction, service, visual, graphic, communication, brand, motion, digital, web, marketing, editorial, packaging, presentation, 3D and illustration designers. Also UX writers and content designers, UX researchers, and art directors.
+5. **It filters each job, then opens the ad to check it.**
+   - **Roles kept:** graphic, brand, communication, visual, motion, digital, marketing, web, editorial, packaging, presentation, campaign, social and 3D designers, illustrators and art directors. The title must name a role, so section links like "Product Design" never count.
    - **Languages:** titles are recognised in English, Spanish, Catalan, German, French, Italian, Dutch and Portuguese. That includes forms like *Diseñador/a gráfico/a*, *Grafikdesigner*, *Kommunikationsdesignerin*, *Mediengestalter* and *Graphiste*.
-   - **Roles dropped:** fashion, interior, game/level, sound, instructional and hardware "design".
-   - **Seniority:** only **mid and senior** roles are kept. Titles with no level stated count as mid. Junior, associate, intern and trainee roles are dropped. So are lead, staff, principal, head-of, manager and director roles. Art director counts as senior. The report shows the level on each job.
-   - **Language:** only ads **written in English** are kept. The crawler reads each remaining job's description, either from the hiring system's feed or by opening the job page, and judges its language. Bilingual ads that include English are kept, and so are the few ads whose language can't be told. The spreadsheet has a `language` column. Location filters then apply:
-   - The Spain list keeps Madrid, Barcelona, Spain, remote, Europe and EMEA.
-   - The EU list keeps remote, Europe, EMEA and worldwide.
-   - Both lists drop roles that are only US, Americas or Asia. Roles with no stated location are kept.
+   - **Roles dropped:**
+     - UX, UI, product, interaction and service design
+     - user research and content design or UX writing
+     - design systems, and any developer or engineer title
+     - fashion, interior, game, sound, instructional and hardware "design"
+   - **Seniority:** only **mid and senior** roles are kept. Titles with no level stated count as mid. Junior, associate, intern and trainee roles are dropped. So are lead, staff, principal, head-of, manager and director roles. Art director counts as senior.
+   - **Real ads only:** a job found as a link on a company website is opened. It must read like a job ad, with things like responsibilities, requirements and an apply button. Team pages and category pages are dropped.
+   - **Location:** taken from the job board, or read from the ad itself when the listing has none (shown as "from ad"). The Spain list keeps Madrid, Barcelona (including their metro areas) and remote-in-Spain. The EU list keeps only remote roles open to Spain, the EU, Europe, EMEA or anywhere.
+   - **Language:** only ads **written in English** are kept, including bilingual ads that include English.
 6. **It remembers what it has seen** in `state/`, so the next run can flag new roles.
 
 ## Changing the seniority filter
