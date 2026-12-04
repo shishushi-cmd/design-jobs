@@ -420,7 +420,7 @@ ATS_PATTERNS = [
     ("smartrecruiters", re.compile(r"(?:jobs|careers)\.smartrecruiters\.com/" + _T)),
     ("bamboohr", re.compile(r"//" + _T + r"\.bamboohr\.com")),
     ("breezy", re.compile(r"//" + _T + r"\.breezy\.hr")),
-    ("workday", re.compile(r"//" + _T + r"\.(wd\d+)\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?" + _T)),
+    ("workday", re.compile(r"//" + _T + r"\.(wd\d+)\.myworkdayjobs\.com/(?:[a-z]{2}(?:-[A-Z]{2})?/)?" + _T)),
     ("teamtailor", re.compile(r"//" + _T + r"\.teamtailor\.com")),
     ("join", re.compile(r"join\.com/companies/" + _T)),
     ("factorial", re.compile(r"//" + _T + r"\.factorialhr\.com")),
@@ -454,6 +454,7 @@ BOARD_URL = {
 # ("Remote - Europe or US" stays).
 EUROPE_HINT_RE = re.compile(r"\b(?:europe|european|emea|eu|spain|espa[ñn]a|madrid|barcelona)\b", re.I)
 
+NO_PAGE_NOTE = "no careers page on their website - small studios often hire by email or LinkedIn"
 NO_OPENINGS_RE = re.compile(
     r"\bno (?:current |open |available )?(?:open )?(?:positions|openings|vacancies|roles|jobs)\b"
     r"|\b(?:there are|we have) (?:currently )?no (?:open |current )?(?:positions|openings|vacancies|roles|jobs)"
@@ -909,11 +910,32 @@ def ats_workday(f, t, extra):
     return out
 
 
+def ats_pinpoint(f, t, extra):
+    d = f.get_json(f"https://{t}.pinpointhq.com/postings.json")
+    items = d.get("data") if isinstance(d, dict) else None
+    if not isinstance(items, list):
+        return None
+    out = []
+    for j in items:
+        loc = j.get("location") or {}
+        place = loc.get("name") or _loc(loc.get("city"), loc.get("province"), loc.get("country")) \
+            if isinstance(loc, dict) else str(loc)
+        if str(j.get("workplace_type") or "").lower() == "remote" and "remote" not in place.lower():
+            place = _loc(place, "Remote")
+        dept = j.get("department") or {}
+        out.append(Job("", clean(j.get("title")), j.get("url") or "", place,
+                       clean(dept.get("name") if isinstance(dept, dict) else dept), "pinpoint",
+                       description=_desc(j.get("description"), j.get("key_responsibilities"),
+                                         j.get("skills_knowledge_expertise")),
+                       posted=_date(j.get("published_at") or j.get("created_at"))))
+    return out
+
+
 ATS_HANDLERS = {
     "greenhouse": ats_greenhouse, "lever": ats_lever, "ashby": ats_ashby,
     "workable": ats_workable, "recruitee": ats_recruitee, "personio": ats_personio,
     "smartrecruiters": ats_smartrecruiters, "bamboohr": ats_bamboohr, "breezy": ats_breezy,
-    "workday": ats_workday,
+    "workday": ats_workday, "pinpoint": ats_pinpoint,
 }
 
 
@@ -1358,9 +1380,9 @@ class Crawler:
         if ctx.feed_ok or ctx.schema_count or ctx.joblike_links or ctx.no_openings:
             st.note = ""   # listings were read (or the page says there are none right now)
         elif not ctx.careers_pages and not ctx.ats:
-            st.note = "no careers page or job board found - check by hand"
+            st.note = NO_PAGE_NOTE
         else:
-            st.note = "careers page found but listings not readable (JS-rendered?) - try --render or check by hand"
+            st.note = "careers page found, but its listings could not be read - check by hand"
         return jobs, st
 
 
@@ -1438,7 +1460,8 @@ def render_pass(crawler: Crawler, items, results, log, budget_minutes: float = 2
                     continue
                 if new_st.listings_seen > st.listings_seen or len(new_jobs) > len(jobs) \
                         or not new_st.note:
-                    new_st.note = (new_st.note + " (rendered)").strip()
+                    if new_st.note:
+                        new_st.note += " (rendered)"
                     with lock:
                         results[name] = (dedupe(jobs + new_jobs), new_st)
                     log(f"  render {name}: {new_st.listings_seen} listings, {len(new_jobs)} design")
@@ -1562,10 +1585,16 @@ def write_report(path: Path, rows, statuses, started, title="Design vacancies", 
             f'<span class=right>{"<span class=badge>NEW</span> " if r["new"] else ""}'
             f'{f"<span class=since>{e(when)}</span>" if when else ""}</span></div>'
             f'<div class="title">{e(r["title"])}</div><div class="meta">{e(meta)}</div></a>')
-    manual = [s for s in statuses if s.note]
-    manual_rows = "".join(
-        f'<li><a href="{e((s.careers_pages.split(" | ")[0] if s.careers_pages else s.website))}" '
-        f'target="_blank" rel="noopener">{e(s.company)}</a> <span>{e(s.note)}</span></li>' for s in manual)
+    manual = [s for s in statuses if s.note and s.note != NO_PAGE_NOTE]
+    no_page = [s for s in statuses if s.note == NO_PAGE_NOTE]
+
+    def items(lst, with_note=True):
+        return "".join(
+            f'<li><a href="{e((s.careers_pages.split(" | ")[0] if s.careers_pages else s.website))}" '
+            f'target="_blank" rel="noopener">{e(s.company)}</a>'
+            f'{f" <span>{e(s.note)}</span>" if with_note else ""}</li>' for s in lst)
+    manual_rows = items(manual)
+    no_page_rows = items(no_page, with_note=False)
     back = f'<a class="back" href="{e(back_link)}">‹ All lists</a>' if back_link else ""
     path.write_text(f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1604,6 +1633,9 @@ h2{{font-size:18px;margin-top:32px}} ul{{padding-left:18px}} li{{margin:8px 0}} 
 <h2>Worth checking by hand ({len(manual)})</h2>
 <p class="sub">Sites where the crawler couldn't read the listings. Tap to open their careers page.</p>
 <ul>{manual_rows or '<li>None</li>'}</ul>
+<h2>No careers page online ({len(no_page)})</h2>
+<p class="sub">Their websites have no jobs page or job board. Mostly small studios and startups that hire by email or LinkedIn. Tap to open their site.</p>
+<ul>{no_page_rows or '<li>None</li>'}</ul>
 <script>
 const q=document.getElementById('q'),nw=document.getElementById('nw'),jobs=[...document.querySelectorAll('.job')];
 let onlyNew=false,level='';
@@ -1845,7 +1877,8 @@ def main(argv=None):
         "title": args.title, "updated": started.isoformat(timespec="minutes"),
         "roles": len(rows), "new": sum(1 for r in rows if r["new"]),
         "companies_with_roles": len({r["company"] for r in rows}), "sites": len(statuses),
-        "check_by_hand": sum(1 for s in statuses if s.note)}, ensure_ascii=False), encoding="utf-8")
+        "check_by_hand": sum(1 for s in statuses if s.note and s.note != NO_PAGE_NOTE),
+        "no_careers_page": sum(1 for s in statuses if s.note == NO_PAGE_NOTE)}, ensure_ascii=False), encoding="utf-8")
 
     new = sum(1 for r in rows if r["new"])
     log(f"\nDone in {int(time.monotonic() - t0)}s: {len(rows)} design roles ({new} new) "
