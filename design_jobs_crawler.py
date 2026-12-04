@@ -987,59 +987,71 @@ class Crawler:
 
 
 # --------------------------------------------------------------------------- JS rendering
-def render_pass(crawler: Crawler, items, results, log):
-    """Second pass with a headless browser for companies whose listings we couldn't read."""
+def render_pass(crawler: Crawler, items, results, log, budget_minutes: float = 25.0):
+    """Second pass with a headless browser for companies whose listings we couldn't read.
+    Bounded: ~20 s per page, at most 2 pages per company, and a total time budget."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
         log("! --render needs Playwright: pip install playwright && playwright install chromium")
         return
+    todo = [(n, w) for n, w in items
+            if results[n][1].note and "unreachable" not in results[n][1].note]
+    deadline = time.monotonic() + budget_minutes * 60
+    log(f"Rendering {len(todo)} sites (budget {budget_minutes:.0f} min)...")
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page(user_agent=crawler.f.ua)
+        page.set_default_timeout(15000)
+        page.set_default_navigation_timeout(20000)
 
         def render(url):
             if not crawler.f.allowed(url):
                 return None
             try:
-                page.goto(url, wait_until="networkidle", timeout=30000)
+                page.goto(url, wait_until="domcontentloaded")
             except Exception:
-                try:
-                    page.wait_for_timeout(3000)
-                except Exception:
-                    return None
+                return None
+            try:  # give client-side job lists a moment to appear, but never wait long
+                page.wait_for_load_state("networkidle", timeout=6000)
+            except Exception:
+                pass
             try:
-                parts = [page.content()]
-                for fr in page.frames[1:]:
-                    try:
-                        parts.append(fr.content())
-                    except Exception:
-                        pass
-                return page.url, "\n".join(parts)
+                return page.url, page.content()
             except Exception:
                 return None
 
-        for i, (name, website) in enumerate(items, 1):
+        done = 0
+        for name, website in todo:
+            if time.monotonic() > deadline:
+                log(f"  render budget used up; {len(todo) - done} sites left for 'check by hand'")
+                break
+            done += 1
             jobs, st = results[name]
-            if not st.note or "unreachable" in st.note:
-                continue
             ctx = Ctx(name, site_root(urlparse(website).hostname))
             targets = [u for u in st.careers_pages.split(" | ") if u]
-            if not targets:
-                r = render(website)
-                if r:
-                    targets = crawler.process_page(ctx, r[1], r[0], 0)
-            for u in targets[:3]:
-                r = render(u)
-                if r:
-                    ctx.careers_pages.append(r[0])
-                    crawler.process_page(ctx, r[1], r[0], 1)
-            new_jobs, new_st = crawler.finish(ctx, Status(name, website))
+            try:
+                if not targets:
+                    r = render(website)
+                    if r:
+                        targets = crawler.process_page(ctx, r[1], r[0], 0)
+                for u in targets[:2]:
+                    r = render(u)
+                    if r:
+                        ctx.careers_pages.append(r[0])
+                        crawler.process_page(ctx, r[1], r[0], 1)
+                new_jobs, new_st = crawler.finish(ctx, Status(name, website))
+            except Exception as ex:
+                log(f"  render {name}: skipped ({type(ex).__name__})")
+                continue
             if new_st.listings_seen > st.listings_seen or len(new_jobs) > len(jobs):
                 new_st.note = (new_st.note + " (rendered)").strip()
                 results[name] = (dedupe(jobs + new_jobs), new_st)
                 log(f"  render {name}: {new_st.listings_seen} listings, {len(new_jobs)} design")
-        browser.close()
+        try:
+            browser.close()
+        except Exception:
+            pass
 
 
 # --------------------------------------------------------------------------- I/O
@@ -1161,6 +1173,8 @@ def main(argv=None):
                          "Bilingual ads count for both; ads whose language can't be told are kept.")
     ap.add_argument("--extra-keywords", help='regex alternatives to count as design, e.g. "visual|brand"')
     ap.add_argument("--exclude", help='regex alternatives to drop, e.g. "intern|junior"')
+    ap.add_argument("--render-minutes", type=float, default=25.0,
+                    help="time budget for the --render pass (default 25)")
     ap.add_argument("--render", action="store_true",
                     help="render JS-heavy career pages with Playwright in a second pass")
     ap.add_argument("--user-agent", default=DEFAULT_UA)
@@ -1214,7 +1228,7 @@ def main(argv=None):
 
     if args.render:
         log("Rendering pages we couldn't read...")
-        render_pass(crawler, companies, results, log)
+        render_pass(crawler, companies, results, log, args.render_minutes)
 
     # Filters: location, then seniority, then language (the language check reads each ad,
     # so it runs last, on the few jobs that are left).

@@ -36,6 +36,7 @@ jobs:
 
       - name: Spain (Madrid, Barcelona, remote in Spain)
         continue-on-error: true
+        timeout-minutes: 75
         run: |
           python design_jobs_crawler.py companies_spain.csv -o site/spain --render \
             --title "Spain · Madrid, Barcelona & remote" --back-link "../" \
@@ -45,6 +46,7 @@ jobs:
 
       - name: EU (remote only)
         continue-on-error: true
+        timeout-minutes: 75
         run: |
           python design_jobs_crawler.py companies_eu_remote.csv -o site/eu-remote --render \
             --title "EU · remote only" --back-link "../" \
