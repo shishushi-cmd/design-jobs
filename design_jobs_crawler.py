@@ -427,6 +427,7 @@ ATS_PATTERNS = [
     ("homerun", re.compile(r"//" + _T + r"\.homerun\.co")),
     ("jobvite", re.compile(r"jobs\.jobvite\.com/" + _T)),
     ("pinpoint", re.compile(r"//" + _T + r"\.pinpointhq\.com")),
+    ("feed", re.compile(r"^feed:([a-z]+)$")),
     ("talentclue", re.compile(r"talentclue\.com/jswidget-ajax/jswidget/(?:jobs|settings)/([0-9a-f]{32})")),
 ]
 BAD_TOKENS = {"embed", "api", "v1", "js", "static", "assets", "www", "jobs", "careers", "apply",
@@ -983,11 +984,132 @@ def ats_pinpoint(f, t, extra):
     return out
 
 
+# --------------------------------------------------------------------------- public job feeds
+# Remote-job sites that publish their listings openly for tools like this one. Each job keeps
+# its employer's name, marked "via <site>".
+def _feed_job(company, site, title, url, loc, posted, desc="", dept=""):
+    loc = clean(loc) or "Remote"
+    if "remote" not in loc.lower():
+        loc = _loc(loc, "Remote")
+    return Job(f"{clean(company)} · via {site}", clean(title), url or "", loc, clean(dept),
+               f"feed-{site.lower().replace(' ', '')}", description=_desc(desc), posted=posted)
+
+
+def _rfc822(v) -> str:
+    from email.utils import parsedate_to_datetime
+    try:
+        return parsedate_to_datetime(v).date().isoformat()
+    except (TypeError, ValueError, IndexError):
+        return _date(v)
+
+
+def feed_remotive(f):
+    d = f.get_json("https://remotive.com/api/remote-jobs?category=design")
+    if not isinstance(d, dict) or "jobs" not in d:
+        return None
+    return [_feed_job(j.get("company_name"), "Remotive", j.get("title"), j.get("url"),
+                      j.get("candidate_required_location"), _date(j.get("publication_date")),
+                      j.get("description"), j.get("category")) for j in d["jobs"]]
+
+
+def feed_remoteok(f):
+    d = f.get_json("https://remoteok.com/api")
+    if not isinstance(d, list):
+        return None
+    return [_feed_job(j.get("company"), "RemoteOK", j.get("position"), j.get("url"),
+                      j.get("location"), _date(j.get("date") or j.get("epoch")), j.get("description"))
+            for j in d if isinstance(j, dict) and j.get("position")]
+
+
+def feed_himalayas(f):
+    out = []
+    for page in range(0, 60):
+        d = f.get_json(f"https://himalayas.app/jobs/api?limit=20&offset={page * 20}")
+        jobs = d.get("jobs") if isinstance(d, dict) else None
+        if not jobs:
+            break
+        for j in jobs:
+            locs = j.get("locationRestrictions") or []
+            loc = ", ".join(x if isinstance(x, str) else str(x.get("name", "")) for x in locs) or "Anywhere"
+            out.append(_feed_job(j.get("companyName"), "Himalayas", j.get("title"),
+                                 j.get("applicationLink") or j.get("guid"), loc,
+                                 _date(j.get("pubDate")), j.get("description") or j.get("excerpt")))
+    return out or None
+
+
+def feed_workingnomads(f):
+    d = f.get_json("https://www.workingnomads.com/api/exposed_jobs/")
+    if not isinstance(d, list):
+        return None
+    return [_feed_job(j.get("company_name"), "Working Nomads", j.get("title"), j.get("url"),
+                      j.get("location"), _date(j.get("pub_date")), j.get("description"),
+                      j.get("category_name")) for j in d if isinstance(j, dict)]
+
+
+def feed_jobicy(f):
+    out = []
+    for tag in ("designer", "design"):
+        d = f.get_json(f"https://jobicy.com/api/v2/remote-jobs?count=100&tag={tag}")
+        for j in (d or {}).get("jobs") or [] if isinstance(d, dict) else []:
+            out.append(_feed_job(j.get("companyName"), "Jobicy", j.get("jobTitle"), j.get("url"),
+                                 j.get("jobGeo"), _date(j.get("pubDate")),
+                                 j.get("jobDescription") or j.get("jobExcerpt")))
+    return out or None
+
+
+def feed_weworkremotely(f):
+    import xml.etree.ElementTree as ET
+    out = []
+    for cat in ("remote-design-jobs", "remote-sales-and-marketing-jobs"):
+        txt = f.get_text(f"https://weworkremotely.com/categories/{cat}.rss")
+        if not txt:
+            continue
+        try:
+            root = ET.fromstring(txt.encode("utf-8") if isinstance(txt, str) else txt)
+        except ET.ParseError:
+            continue
+        for it in root.iter("item"):
+            title = it.findtext("title") or ""
+            company, _, role = title.partition(":")
+            if not role:
+                company, role = "", title
+            out.append(_feed_job(company, "We Work Remotely", role, it.findtext("link"),
+                                 it.findtext("region") or "Anywhere", _rfc822(it.findtext("pubDate")),
+                                 it.findtext("description")))
+    return out or None
+
+
+def feed_arbeitnow(f):
+    out = []
+    for page in range(1, 6):
+        d = f.get_json(f"https://www.arbeitnow.com/api/job-board-api?page={page}")
+        jobs = d.get("data") if isinstance(d, dict) else None
+        if not jobs:
+            break
+        for j in jobs:
+            if not j.get("remote"):
+                continue
+            out.append(_feed_job(j.get("company_name"), "Arbeitnow", j.get("title"), j.get("url"),
+                                 j.get("location"), _date(j.get("created_at")), j.get("description")))
+    return out or None
+
+
+FEEDS = {"remotive": feed_remotive, "remoteok": feed_remoteok, "himalayas": feed_himalayas,
+         "workingnomads": feed_workingnomads, "jobicy": feed_jobicy,
+         "weworkremotely": feed_weworkremotely, "arbeitnow": feed_arbeitnow}
+
+
+def ats_feed(f, t, extra):
+    fn = FEEDS.get(t)
+    return fn(f) if fn else None
+
+
 ATS_HANDLERS = {
     "greenhouse": ats_greenhouse, "lever": ats_lever, "ashby": ats_ashby,
     "workable": ats_workable, "recruitee": ats_recruitee, "personio": ats_personio,
     "smartrecruiters": ats_smartrecruiters, "bamboohr": ats_bamboohr, "breezy": ats_breezy,
     "workday": ats_workday, "pinpoint": ats_pinpoint, "talentclue": ats_talentclue,
+    "feed": ats_feed,
 }
 
 
@@ -1178,6 +1300,44 @@ def jsonld_jobs(soup, page_url, company) -> list[Job]:
                                description=_desc(o.get("description")),
                                posted=_date(o.get("datePosted"))))
     return out
+
+
+CLOSED_RE = re.compile(
+    r"applications?\s+(?:are\s+)?closed|no\s+longer\s+(?:accepting|available|open)|"
+    r"(?:job|position|posting|vacancy)\s+(?:is\s+)?(?:closed|expired|no\s+longer)|"
+    r"this\s+job\s+(?:has\s+)?expired|oferta\s+(?:cerrada|caducada|finalizada)|"
+    r"ya\s+no\s+(?:est[aá]\s+disponible|acepta)", re.I)
+
+
+def saved_link_job(f: "Fetcher", url: str) -> "Job | None":
+    """A job link saved by hand (e.g. found on LinkedIn): kept while the ad is still open."""
+    res = f.get_html(url, check_robots=False)
+    if res is None:
+        return None
+    final, html = res
+    soup = BeautifulSoup(html, PARSER)
+    host = urlparse(final).hostname or ""
+    site = soup.find("meta", property="og:site_name")
+    company = clean(site.get("content")) if site and site.get("content") else \
+        site_root(host).split(".")[0].replace("-", " ").title()
+    found = jsonld_jobs(soup, final, company)
+    for t in soup(["script", "style", "noscript", "template", "nav", "footer"]):
+        t.decompose()
+    text = clean(soup.get_text(" "))
+    if CLOSED_RE.search(text[:6000]):
+        return None
+    if found:
+        j = found[0]
+    else:
+        og = soup.find("meta", property="og:title")
+        title = (og.get("content") if og else "") or (soup.h1.get_text(" ") if soup.h1 else "") \
+            or (soup.title.get_text(" ") if soup.title else url)
+        j = Job(company, clean(title).split(" | ")[0], final, "", "", "saved-link",
+                description=text[:6000])
+    j.url = url.split("?utm_")[0].split("&utm_")[0]
+    j.source = "saved-link"
+    j.language = detect_language(j.description, j.title)
+    return j
 
 
 def career_links(soup, page_url, root, depth) -> list[str]:
@@ -1419,7 +1579,7 @@ class Crawler:
             if b:  # no feed (or feed failed): read the hosted job board as HTML
                 self._visit(ctx, b, 2, check_robots=True)
         for j in ctx.ats_jobs:
-            j.company = ctx.company
+            j.company = j.company or ctx.company   # job feeds already name the employer
         feed = [j for j in ctx.ats_jobs + [j for j in ctx.page_jobs if j.source == "schema.org"]
                 if j.title and is_design_title(j.title)]
         html_found = [j for j in ctx.page_jobs if j.source.startswith("html")]
@@ -1743,6 +1903,8 @@ def main(argv=None):
                     help="keep only ads written in these languages, judged from the job description "
                          "(comma-separated codes: en, es, ca, de, fr, it, nl, pt; or 'all'). "
                          "Bilingual ads count for both; ads whose language can't be told are kept.")
+    ap.add_argument("--saved", metavar="CSV",
+                    help="job links you saved by hand (columns: url,list). Shown while still open")
     ap.add_argument("--max-age-days", type=int, default=45,
                     help="hide roles published more than this many days ago (default 45, about 1.5 months). "
                          "Undated roles from a company's live job board are kept (those boards only list "
@@ -1883,6 +2045,20 @@ def main(argv=None):
                 f"{sum(len(results[n][0]) for n, _ in companies)} design roles -> {args.raw_out}")
             return
 
+    if args.saved and Path(args.saved).exists():
+        want = {"spain": "spain", "eu-remote": "eu", "any": "any"}[args.scope]
+        links = []
+        for row in csv.DictReader(open(args.saved, encoding="utf-8-sig")):
+            lst = (row.get("list") or "both").strip().lower()
+            if row.get("url", "").startswith("http") and lst in ("both", "any", want):
+                links.append(row["url"].strip())
+        if links:
+            log(f"Checking {len(links)} saved job links...")
+            saved = [j for j in (saved_link_job(Fetcher(args.delay, args.timeout, args.user_agent), u) for u in links) if j]
+            st = Status("Saved links", args.saved, listings_seen=len(links), design_jobs=len(saved))
+            companies = list(companies) + [("Saved links", args.saved)]
+            results["Saved links"] = (saved, st)
+
     # state: what we've seen before
     state_path = Path(args.state) if args.state else out / "seen_jobs.json"
     state_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1895,10 +2071,11 @@ def main(argv=None):
     cutoff = (started - timedelta(days=args.max_age_days)).date().isoformat() if args.max_age_days else ""
 
     def on_live_board(j: Job) -> bool:   # listed in the company's job-board feed right now
-        return SOURCE_RANK.get(j.source, 0) == 0
+        # (Remote-job sites keep ads for a while, so their roles need a recent date instead.)
+        return SOURCE_RANK.get(j.source, 0) == 0 and not j.source.startswith("feed-")
 
     def older(j: Job) -> bool:
-        return bool(cutoff and j.posted and j.posted < cutoff)
+        return bool(cutoff and j.posted and j.posted < cutoff and on_live_board(j))
 
     def fresh(j: Job) -> bool:
         """Roles on a live job board are open now, whatever their age (older ones get their
@@ -1926,6 +2103,19 @@ def main(argv=None):
     if old:
         log(f"Hid {old} website-link roles that were older than {args.max_age_days} days or undated")
     # Recent roles first (newest first), then older roles that are still open on a job board.
+    def _key(r):
+        co = re.sub(r"[^a-z0-9]", "", r["company"].split(" · via ")[0].lower())
+        return co, norm_title(r["title"])
+    direct = {_key(r) for r in rows if not r["source"].startswith("feed-")}
+    kept, seen_feed = [], set()
+    for r in rows:
+        if r["source"].startswith("feed-"):
+            k = _key(r)
+            if k in direct or k in seen_feed:
+                continue   # the same role is already listed from the company's own board
+            seen_feed.add(k)
+        kept.append(r)
+    rows = kept
     rows.sort(key=lambda r: (not r["older"], r.get("posted") or "", r["first_seen"]), reverse=True)
 
     with open(out / "design_jobs.csv", "w", newline="", encoding="utf-8-sig") as fh:

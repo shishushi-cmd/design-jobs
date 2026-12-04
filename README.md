@@ -29,6 +29,22 @@ It updates by itself every morning at about 07:20 Madrid time.
 - **Worth checking by hand** at the bottom of each list shows sites the crawler couldn't read. A site isn't listed there when its job board answered (even with zero openings), when listings were read, or when the careers page says there are no open roles. Sites that block the plain crawler, or careers subdomains like careers.example.com, are retried in a real headless browser before they end up here. Tap one to open its careers page.
 - **spreadsheet** links download the results as CSV for Excel, Numbers or Google Sheets.
 
+## Saving a job you found elsewhere (e.g. LinkedIn)
+
+Some roles are only reachable from a link, like a LinkedIn ad that points to a page missing from the company's own jobs list. To keep one on your page:
+
+1. On your phone, open `saved_jobs.csv` in the repository and tap the pencil (Edit).
+2. Add a line: the job's link, a comma, then `spain`, `eu` or `both`. Example: `https://jobs.example.com/positions/123,spain`
+3. Tap **Commit changes**.
+
+From the next run the role is listed (company "Saved links") as long as its page is still open. Once the page says applications are closed, it disappears.
+
+## Remote-job feeds
+
+Besides company sites, the crawler reads the public feeds of Remotive, RemoteOK, Himalayas, Working Nomads, Jobicy, We Work Remotely and Arbeitnow. Their roles show the employer's name with "via <site>". The same filters apply (communication/visual design, level, Spain or EU-remote, English), they must be published in the last 45 days, and a role already found on the company's own board isn't shown twice.
+
+LinkedIn itself isn't read: its terms forbid automated collection. Use LinkedIn's own job alerts for that, and save anything good with the steps above.
+
 ## Adding or removing companies
 
 On the home page, tap **edit list** under either list, then the ✏️ pencil. Add a line like:

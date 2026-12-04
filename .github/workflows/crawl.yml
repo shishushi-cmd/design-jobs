@@ -83,10 +83,10 @@ jobs:
         run: |
           python design_jobs_crawler.py --merge raw/spain_*.json -o site/spain \
             --title "Spain · Madrid, Barcelona & remote in Spain" --back-link "../" \
-            --state state/seen_spain.json --ats-cache state/ats_cache_spain.json
+            --saved saved_jobs.csv --state state/seen_spain.json --ats-cache state/ats_cache_spain.json
           python design_jobs_crawler.py --merge raw/eu_remote_*.json -o site/eu_remote \
             --title "EU · remote, open to Spain" --back-link "../" \
-            --state state/seen_eu_remote.json --ats-cache state/ats_cache_eu_remote.json
+            --saved saved_jobs.csv --state state/seen_eu_remote.json --ats-cache state/ats_cache_eu_remote.json
           cp site/spain/companies_status.csv state/status_spain.csv
           cp site/eu_remote/companies_status.csv state/status_eu_remote.csv
 
