@@ -58,29 +58,89 @@ DEFAULT_UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like G
               "Chrome/124.0 Safari/537.36 design-jobs-crawler/1.0")
 
 # --------------------------------------------------------------------------- keywords
+# Role titles in English, Spanish, Catalan, German, French, Italian, Dutch and Portuguese.
+# Covers product, UX/UI, interaction, service, visual, graphic, communication, brand,
+# motion, digital, web, marketing, editorial, packaging, presentation, 3D and illustration
+# roles, plus UX writing/content design, UX research and art direction.
+# "\w*designer" also catches compounds like Grafikdesigner, Kommunikationsdesignerin.
+_ROLE_NOUNS = [
+    r"\w*designer(?:in|innen|s)?",                       # graphic/brand/communication/... designer
+    r"\w*gestalter(?:in)?",                              # Mediengestalter, Kommunikationsgestalter (DE)
+    r"dise[ñn]ador(?:a|es|as)?(?:/a)?", r"dissenyador(?:a|s)?",     # ES, CA
+    r"graphiste", r"concepteur(?:rice)?\s+(?:ux|ui|graphique|r[ée]dacteur)",   # FR
+    r"grafic[oa]", r"gr[aá]fic[oa]\s+(?:designer|digital)",                # IT, PT
+    r"vormgever", r"ontwerper",                                            # NL
+    r"maquetador(?:a)?", r"ilustrador(?:a)?", r"il[·.]?lustrador(?:a)?", r"illustrat(?:or|rice|eur)",
+    r"(?:ux|ui|design|user|ux/ui|ui/ux)\s+(?:researcher|writer|lead|manager|director|engineer|"
+    r"strategist|architect|technologist|specialist|consultant|analyst)",
+    r"content\s+designer", r"ux\s+copywriter", r"user\s+researcher", r"design\s+researcher",
+    r"head\s+of\s+(?:design|ux|brand|creative)", r"(?:art|creative|design)\s+director",
+    r"director(?:a)?\s+(?:de\s+arte|creativ[oa]|de\s+dise[ñn]o)",
+    r"directeur\s+artistique", r"directrice\s+artistique", r"direttore\s+creativo",
+    r"visualizer", r"motion\s+graphics?\s+(?:artist|designer)", r"3d\s+(?:artist|designer|generalist)",
+]
 # Broad: used for titles that are certainly jobs (ATS feeds, schema.org, job links).
-DESIGN_TERMS = [
-    r"design", r"designers?", r"ux", r"user\s+experience", r"user\s+interface",
-    r"user\s+research(?:er)?", r"ux\s+writ(?:er|ing)", r"design\s*ops",
-    r"(?:art|creative)\s+director", r"illustrator",
-    r"dise[ñn]ador(?:a|es|as)?", r"dise[ñn]o", r"dissenyador(?:a|s)?", r"disseny",
+DESIGN_TERMS = _ROLE_NOUNS + [
+    r"design", r"\w+design", r"ux", r"user\s+experience", r"user\s+interface",
+    r"user\s+research", r"ux\s+writ(?:er|ing)", r"design\s*ops",
+    r"dise[ñn]o", r"disseny", r"gestaltung", r"conception\s+graphique",
 ]
 # Strict: used where we can't be sure the text is a job (headings, non-job links).
-ROLE_TERMS = [
-    r"designers?", r"dise[ñn]ador(?:a|es|as)?", r"dissenyador(?:a|s)?",
-    r"(?:ux|ui|design|user)\s+(?:researcher|writer|lead|manager|director|engineer|strategist|architect)",
-    r"head\s+of\s+(?:design|ux)", r"(?:art|creative)\s+director", r"illustrator",
-]
-# Hardware / non-digital "design" roles to drop.
+ROLE_TERMS = list(_ROLE_NOUNS)
+# Design roles outside digital/communication design, and hardware "design", to drop.
 EXCLUDE_TERMS = [
     r"asic", r"fpga", r"pcb", r"vlsi", r"rtl", r"circuit", r"silicon", r"analog",
     r"verification", r"mechanical", r"electrical", r"hardware", r"chip", r"interior",
-    r"civil", r"structural", r"instructional",
+    r"civil", r"structural", r"instructional", r"fashion", r"textile", r"jewell?ery",
+    r"footwear", r"apparel", r"kitchen", r"landscape", r"lighting", r"sound", r"audio",
+    r"floral", r"hvac", r"piping", r"bim", r"cad", r"mep", r"solutions?\s+design\w*",
+    r"network\s+design\w*", r"system\s+design\s+engineer", r"test\s+design\w*",
+    r"database\s+design\w*", r"(?:game|level|narrative|systems|combat|quest|economy|"
+    r"gameplay|mission|encounter)\s+designer", r"moda", r"interiorismo", r"innenarchitekt\w*",
 ]
 
 
 def _alt(terms):
     return re.compile(r"\b(?:" + "|".join(terms) + r")\b", re.I)
+
+
+# --------------------------------------------------------------------------- seniority
+LEVELS = ["intern", "junior", "mid", "senior", "lead", "head"]
+_ART_DIRECTOR_RE = re.compile(
+    r"\b(?:art\s+director|director(?:a)?\s+de\s+arte|directeur\s+artistique|"
+    r"directrice\s+artistique|art\s+direct(?:ion|ing))\b", re.I)
+_LEVEL_RULES = [  # checked in this order; the first match wins
+    ("intern", r"intern|internship|becari[oa]|pr[aá]cticas|practicante|trainee|apprentice\w*|"
+               r"aprendiz|werkstudent\w*|working\s+student|stagiaire|tirocinio|stagista|"
+               r"praktikant\w*|praktikum|graduate|new\s+grad|student|estudiante|beca"),
+    ("head", r"head\s+of|director|directora|directeur|directrice|direttore|vp|vice\s+president|"
+             r"chief|cdo|(?:design|ux|creative|brand)\s+manager|manager,?\s+(?:design|ux)|"
+             r"leiter\w*|jefe|jefa|responsable\s+de\s+dise[ñn]o"),
+    ("lead", r"lead|l[ií]der|staff|principal|team\s*lead|tech\s+lead"),
+    ("mid", r"semi[\s-]?s[eé]nior|ssr"),
+    ("senior", r"senior|s[eé]nior|sr\.?|iii|iv|expert|experienced|experimentad[oa]|confirm[ée]e?"),
+    ("junior", r"junior|j[uú]nior|jr\.?|entry[\s-]level|associate|asociad[oa]|beginner|"
+               r"berufseinsteiger\w*|young\s+graduate"),
+    ("mid", r"mid|mid[\s-]level|middle|medior|intermediate|ii|regular|professional"),
+]
+_LEVEL_RES = [(lvl, re.compile(r"\b(?:" + rx + r")\b", re.I)) for lvl, rx in _LEVEL_RULES]
+
+
+def job_level(title: str) -> str:
+    """Seniority from the title: intern, junior, mid, senior, lead, head or 'unstated'.
+    Art director counts as senior (it's a craft role, not a director-level role)."""
+    t = _ART_DIRECTOR_RE.sub(" ", title)
+    art_director = t != title
+    t = re.sub(r"\(\s*[mwfdx](?:\s*/\s*[mwfdx])+\s*\)|\b[mwfdx]/[mwfdx](?:/[mwfdx])?\b", " ", t, flags=re.I)
+    for lvl, rx in _LEVEL_RES:
+        if rx.search(t):
+            return lvl
+    return "senior" if art_director else "unstated"
+
+
+def level_allowed(level: str, levels: set[str]) -> bool:
+    # A title with no level is usually a mid-level role, so it counts as mid.
+    return level in levels or (level == "unstated" and "mid" in levels)
 
 
 DESIGN_RE = _alt(DESIGN_TERMS)
@@ -504,7 +564,8 @@ def ats_workday(f, t, extra):
         return None
     out, seen = [], set()
     # Workday boards can hold thousands of jobs, so search server-side for design terms.
-    for q in ("design", "designer", "UX", "user research", "diseño", "diseñador"):
+    for q in ("design", "designer", "UX", "user research", "graphic", "brand", "visual",
+              "illustrator", "art director", "diseño", "diseñador"):
         for offset in range(0, 200, 20):
             d = f.post_json(api, {"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": q})
             posts = (d or {}).get("jobPostings") or []
@@ -878,9 +939,12 @@ def write_report(path: Path, rows, statuses, started, title="Design vacancies", 
     new = sum(1 for r in rows if r["new"])
     cards = []
     for r in rows:
-        meta = " · ".join(x for x in (r["location"], r["department"]) if x)
+        lvl = r.get("level", "")
+        meta = " · ".join(x for x in (lvl.capitalize() if lvl and lvl != "unstated" else "",
+                                     r["location"], r["department"]) if x)
         since = r["first_seen"][:10]
-        search = e(" ".join([r["company"], r["title"], r["location"], r["department"]]).lower())
+        search = e(" ".join([r["company"], r["title"], r.get("level", ""), r["location"],
+                             r["department"]]).lower())
         cards.append(
             f'<a class="job{" new" if r["new"] else ""}" data-new="{1 if r["new"] else 0}" data-s="{search}" '
             f'href="{e(r["url"])}" target="_blank" rel="noopener">'
@@ -953,6 +1017,9 @@ def main(argv=None):
     ap.add_argument("--back-link", help="optional link shown at the top of the report (e.g. ../)")
     ap.add_argument("--state", help="file that remembers jobs between runs (default: OUT/seen_jobs.json)")
     ap.add_argument("--tz", default="Europe/Madrid", help="time zone for dates in the report")
+    ap.add_argument("--levels", default="mid,senior",
+                    help="seniority to keep, comma-separated from: intern, junior, mid, senior, lead, "
+                         "head, or 'all' (default: mid,senior; titles with no level count as mid)")
     ap.add_argument("--extra-keywords", help='regex alternatives to count as design, e.g. "visual|brand"')
     ap.add_argument("--exclude", help='regex alternatives to drop, e.g. "intern|junior"')
     ap.add_argument("--render", action="store_true",
@@ -967,6 +1034,11 @@ def main(argv=None):
         EXCLUDE_RE = _alt(EXCLUDE_TERMS + [args.exclude])
     loc_re = re.compile(args.location, re.I) if args.location else None
     loc_ex = re.compile(args.location_exclude, re.I) if args.location_exclude else None
+    levels = set(LEVELS) if args.levels.strip().lower() == "all" else \
+        {x.strip().lower() for x in args.levels.split(",") if x.strip()}
+    bad = levels - set(LEVELS)
+    if bad:
+        sys.exit(f"Unknown level(s): {', '.join(sorted(bad))}. Use: {', '.join(LEVELS)} or all")
 
     companies = read_companies(args.companies)
     if not companies:
@@ -1018,18 +1090,20 @@ def main(argv=None):
             jobs = [j for j in jobs if not j.location or (
                 (not loc_re or loc_re.search(j.location) or loc_re.search(j.title))
                 and not (loc_ex and loc_ex.search(j.location) and not EUROPE_HINT_RE.search(j.location)))]
-            st.design_jobs = len(jobs)
+        jobs = [j for j in jobs if level_allowed(job_level(j.title), levels)]
+        st.design_jobs = len(jobs)
         statuses.append(st)
         for j in jobs:
             k = job_key(j)
-            rows.append({"new": k not in seen, "first_seen": seen.get(k, now), **asdict(j)})
+            rows.append({"new": k not in seen, "first_seen": seen.get(k, now),
+                         "level": job_level(j.title), **asdict(j)})
             seen.setdefault(k, now)
     state_path.write_text(json.dumps(seen, indent=1, ensure_ascii=False), encoding="utf-8")
     rows.sort(key=lambda r: (not r["new"], r["company"].lower(), r["title"].lower()))
 
     with open(out / "design_jobs.csv", "w", newline="", encoding="utf-8-sig") as fh:
-        w = csv.DictWriter(fh, fieldnames=["new", "first_seen", "company", "title", "location",
-                                           "department", "source", "url"])
+        w = csv.DictWriter(fh, fieldnames=["new", "first_seen", "company", "title", "level",
+                                           "location", "department", "source", "url"])
         w.writeheader()
         for r in rows:
             w.writerow({**r, "new": "NEW" if r["new"] else ""})

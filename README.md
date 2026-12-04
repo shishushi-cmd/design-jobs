@@ -45,11 +45,19 @@ The other columns are optional notes. The crawler only needs the name and the we
 2. **It reads the hiring system's public job feed.** It recognises Greenhouse, Lever, Ashby, Workable, Recruitee, Personio, SmartRecruiters, BambooHR, Breezy and Workday. These feeds are the most reliable source and include the location. It also reads Teamtailor, JOIN, Factorial, Homerun, Jobvite and Pinpoint pages.
 3. **Otherwise it reads the page itself.** It uses `schema.org/JobPosting` data where present, then links and headings that look like job titles. It skips menus and footers, so an agency's "UX/UI Design" services page doesn't count as a job.
 4. **It renders JavaScript-only pages** in a headless browser in a second pass.
-5. **It filters.** It keeps design roles, matching titles in English, Spanish and Catalan, and drops hardware "design" roles. Location filters then apply:
+5. **It filters by role and seniority.**
+   - **Roles kept:** product, UX/UI, interaction, service, visual, graphic, communication, brand, motion, digital, web, marketing, editorial, packaging, presentation, 3D and illustration designers. Also UX writers and content designers, UX researchers, and art directors.
+   - **Languages:** titles are recognised in English, Spanish, Catalan, German, French, Italian, Dutch and Portuguese. That includes forms like *Diseñador/a gráfico/a*, *Grafikdesigner*, *Kommunikationsdesignerin*, *Mediengestalter* and *Graphiste*.
+   - **Roles dropped:** fashion, interior, game/level, sound, instructional and hardware "design".
+   - **Seniority:** only **mid and senior** roles are kept. Titles with no level stated count as mid. Junior, associate, intern and trainee roles are dropped. So are lead, staff, principal, head-of, manager and director roles. Art director counts as senior. The report shows the level on each job. Location filters then apply:
    - The Spain list keeps Madrid, Barcelona, Spain, remote, Europe and EMEA.
    - The EU list keeps remote, Europe, EMEA and worldwide.
    - Both lists drop roles that are only US, Americas or Asia. Roles with no stated location are kept.
 6. **It remembers what it has seen** in `state/`, so the next run can flag new roles.
+
+## Changing the seniority filter
+
+In `.github/workflows/crawl.yml`, add `--levels` to both crawl commands. For example, `--levels mid,senior,lead` also keeps lead and staff roles. The available levels are `intern, junior, mid, senior, lead, head`, or `all`.
 
 ## Troubleshooting
 
