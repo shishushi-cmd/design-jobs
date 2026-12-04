@@ -1344,71 +1344,87 @@ class Crawler:
 
 
 # --------------------------------------------------------------------------- JS rendering
-def render_pass(crawler: Crawler, items, results, log, budget_minutes: float = 25.0):
-    """Second pass with a headless browser for companies whose listings we couldn't read.
-    Bounded: ~20 s per page, at most 2 pages per company, and a total time budget."""
+def render_pass(crawler: Crawler, items, results, log, budget_minutes: float = 25.0, browsers: int = 4):
+    """Second pass with headless browsers for companies whose listings we couldn't read.
+    Several browsers work in parallel; ~20 s per page, at most 2 pages per company, and a
+    total time budget so a run always finishes."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
         log("! --render needs Playwright: pip install playwright && playwright install chromium")
         return
-    todo = [(n, w) for n, w in items
-            if results[n][1].note and "unreachable" not in results[n][1].note]
+    import queue
+    todo = queue.Queue()
+    items = [(n, w) for n, w in items if results[n][1].note and "blocked" not in results[n][1].note]
+    for it in items:
+        todo.put(it)
     deadline = time.monotonic() + budget_minutes * 60
-    log(f"Rendering {len(todo)} sites (budget {budget_minutes:.0f} min)...")
-    with sync_playwright() as p:
-        browser = p.chromium.launch()
-        page = browser.new_page(user_agent=crawler.f.ua)
-        page.set_default_timeout(15000)
-        page.set_default_navigation_timeout(20000)
+    lock = threading.Lock()
+    log(f"Rendering {len(items)} sites with {browsers} browsers (budget {budget_minutes:.0f} min)...")
 
-        def render(url):
-            if not crawler.f.allowed(url):
-                return None
+    def worker():
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(user_agent=crawler.f.ua)
+            page.set_default_timeout(15000)
+            page.set_default_navigation_timeout(20000)
+
+            def render(url):
+                if not crawler.f.allowed(url):
+                    return None
+                try:
+                    page.goto(url, wait_until="domcontentloaded")
+                except Exception:
+                    return None
+                try:
+                    page.wait_for_load_state("networkidle", timeout=6000)
+                except Exception:
+                    pass
+                try:
+                    return page.url, page.content()
+                except Exception:
+                    return None
+
+            while time.monotonic() < deadline:
+                try:
+                    name, website = todo.get_nowait()
+                except queue.Empty:
+                    break
+                with lock:
+                    jobs, st = results[name]
+                ctx = Ctx(name, site_root(urlparse(website).hostname))
+                targets = [u for u in st.careers_pages.split(" | ") if u]
+                try:
+                    if not targets:
+                        r = render(website)
+                        if r:
+                            targets = crawler.process_page(ctx, r[1], r[0], 0)
+                    for u in targets[:2]:
+                        r = render(u)
+                        if r:
+                            ctx.careers_pages.append(r[0])
+                            crawler.process_page(ctx, r[1], r[0], 1)
+                    new_jobs, new_st = crawler.finish(ctx, Status(name, website))
+                except Exception as ex:
+                    log(f"  render {name}: skipped ({type(ex).__name__})")
+                    continue
+                if new_st.listings_seen > st.listings_seen or len(new_jobs) > len(jobs):
+                    new_st.note = (new_st.note + " (rendered)").strip()
+                    with lock:
+                        results[name] = (dedupe(jobs + new_jobs), new_st)
+                    log(f"  render {name}: {new_st.listings_seen} listings, {len(new_jobs)} design")
             try:
-                page.goto(url, wait_until="domcontentloaded")
-            except Exception:
-                return None
-            try:  # give client-side job lists a moment to appear, but never wait long
-                page.wait_for_load_state("networkidle", timeout=6000)
+                browser.close()
             except Exception:
                 pass
-            try:
-                return page.url, page.content()
-            except Exception:
-                return None
 
-        done = 0
-        for name, website in todo:
-            if time.monotonic() > deadline:
-                log(f"  render budget used up; {len(todo) - done} sites left for 'check by hand'")
-                break
-            done += 1
-            jobs, st = results[name]
-            ctx = Ctx(name, site_root(urlparse(website).hostname))
-            targets = [u for u in st.careers_pages.split(" | ") if u]
-            try:
-                if not targets:
-                    r = render(website)
-                    if r:
-                        targets = crawler.process_page(ctx, r[1], r[0], 0)
-                for u in targets[:2]:
-                    r = render(u)
-                    if r:
-                        ctx.careers_pages.append(r[0])
-                        crawler.process_page(ctx, r[1], r[0], 1)
-                new_jobs, new_st = crawler.finish(ctx, Status(name, website))
-            except Exception as ex:
-                log(f"  render {name}: skipped ({type(ex).__name__})")
-                continue
-            if new_st.listings_seen > st.listings_seen or len(new_jobs) > len(jobs):
-                new_st.note = (new_st.note + " (rendered)").strip()
-                results[name] = (dedupe(jobs + new_jobs), new_st)
-                log(f"  render {name}: {new_st.listings_seen} listings, {len(new_jobs)} design")
-        try:
-            browser.close()
-        except Exception:
-            pass
+    threads = [threading.Thread(target=worker, daemon=True) for _ in range(max(1, browsers))]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=budget_minutes * 60 + 120)
+    if not todo.empty():
+        log(f"  render budget used up; {todo.qsize()} sites left for 'check by hand'")
 
 
 # --------------------------------------------------------------------------- I/O
@@ -1565,6 +1581,7 @@ def main(argv=None):
     ap.add_argument("--exclude", help='regex alternatives to drop, e.g. "intern|junior"')
     ap.add_argument("--render-minutes", type=float, default=25.0,
                     help="time budget for the --render pass (default 25)")
+    ap.add_argument("--browsers", type=int, default=4, help="browsers used in parallel by --render")
     ap.add_argument("--render", action="store_true",
                     help="render JS-heavy career pages with Playwright in a second pass")
     ap.add_argument("--user-agent", default=DEFAULT_UA)
@@ -1620,7 +1637,7 @@ def main(argv=None):
 
     if args.render:
         log("Rendering pages we couldn't read...")
-        render_pass(crawler, companies, results, log, args.render_minutes)
+        render_pass(crawler, companies, results, log, args.render_minutes, args.browsers)
 
     cache.save()
 

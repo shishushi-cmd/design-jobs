@@ -13,7 +13,7 @@ from pathlib import Path
 SITE = Path("site")
 LISTS = [  # (folder in site/, list file shown on the "edit list" link)
     ("spain", "companies_spain.csv"),
-    ("eu-remote", "companies_eu_remote.csv"),
+    ("eu_remote", "companies_eu_remote.csv"),
 ]
 
 
@@ -45,11 +45,11 @@ STATUS_JS = """
         show("&#x2713; <b>Update finished</b> &middot; loading the new results&hellip;");
         return setTimeout(function(){ location.reload(); }, 45000);   // give GitHub Pages a moment
       }
-      var step = "";
-      jobs.forEach(function(j){ (j.steps || []).forEach(function(s){
-        if (s.status === "in_progress") step = s.name; }); });
-      var label = /Spain/.test(step) ? "checking the Spain list" : /EU/.test(step) ? "checking the EU list" :
-                  /publish|deploy|Build|Remember|upload/i.test(step) ? "publishing" : "starting";
+      var crawling = jobs.filter(function(j){ return /^crawl/.test(j.name) && j.status !== "completed"; });
+      var lists = crawling.map(function(j){ return /spain/i.test(j.name) ? "Spain" : "EU"; });
+      var label = lists.length ? "checking the " + lists.join(" and ") + " list" + (lists.length > 1 ? "s" : "")
+                : jobs.some(function(j){ return /^(combine|publish)/.test(j.name) && j.status !== "completed"; })
+                ? "publishing" : "starting";
       show("&#x21bb; <b>Updating now</b> &middot; " + label + " &middot; these are the previous results; " +
            "the page refreshes by itself when it's done.");
       setTimeout(poll, 90000);
@@ -103,7 +103,7 @@ def main():
             f'<a href="{folder}/companies_status.csv">per-company status</a>{edit}</div>')
 
     run_now = (f'<a class="btn" href="{gh}/actions/workflows/{wf_file}">Run now ↗</a>'
-               f'<p class="hint">Opens GitHub. Tap <b>Run workflow</b> there, wait ~30–60 min, then pull down here to refresh.</p>'
+               f'<p class="hint">Opens GitHub. Tap <b>Run workflow</b> there, the page shows progress and refreshes itself when done.</p>'
                if gh else "")
     (SITE / "index.html").write_text(f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
