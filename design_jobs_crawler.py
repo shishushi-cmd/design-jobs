@@ -454,6 +454,14 @@ BOARD_URL = {
 # ("Remote - Europe or US" stays).
 EUROPE_HINT_RE = re.compile(r"\b(?:europe|european|emea|eu|spain|espa[ñn]a|madrid|barcelona)\b", re.I)
 
+NO_OPENINGS_RE = re.compile(
+    r"\bno (?:current |open |available )?(?:open )?(?:positions|openings|vacancies|roles|jobs)\b"
+    r"|\b(?:there are|we have) (?:currently )?no (?:open |current )?(?:positions|openings|vacancies|roles|jobs)"
+    r"|\bcurrently (?:no|not hiring)|\bnot hiring right now|\bno jobs (?:found|available)"
+    r"|\bno hay (?:ofertas|vacantes|posiciones|procesos)|\bno tenemos (?:ofertas|vacantes|posiciones)"
+    r"|\bactualmente no (?:hay|tenemos)|\bsin ofertas (?:activas|disponibles)"
+    r"|\b0 (?:open )?(?:jobs|positions|openings|ofertas|vacantes)\b", re.I)
+
 SOURCE_RANK = {"schema.org": 1, "html-link": 2}  # ATS feeds rank 0
 
 
@@ -493,6 +501,8 @@ class Ctx:
     careers_pages: list = field(default_factory=list)
     joblike_links: int = 0
     schema_count: int = 0
+    feed_ok: bool = False       # a job-board feed answered (even with zero openings)
+    no_openings: bool = False   # a careers page says there are no open roles right now
     visited: set = field(default_factory=set)
 
 
@@ -1217,6 +1227,8 @@ class Crawler:
         for hit in detect_ats(html):
             ctx.ats.setdefault(hit, url)
         soup = BeautifulSoup(html, PARSER)
+        if depth >= 1 and NO_OPENINGS_RE.search(soup.get_text(" ", strip=True)[:20000]):
+            ctx.no_openings = True
         links = career_links(soup, url, ctx.root, depth)
         sj = jsonld_jobs(soup, url, ctx.company)
         ctx.schema_count += len(sj)
@@ -1253,6 +1265,13 @@ class Crawler:
                 return self.finish(ctx, st)
             website = board   # a careers page that isn't a known job board: start there
         res = self.f.get_html(website)
+        if res is None:   # main site blocked: careers often live on their own host
+            for alt in (f"https://careers.{ctx.root}/", f"https://jobs.{ctx.root}/",
+                        f"https://empleo.{ctx.root}/", f"https://talent.{ctx.root}/",
+                        f"https://join.{ctx.root}/"):
+                res = self.f.get_html(alt)
+                if res:
+                    break
         if res is None:
             self.add_probed_boards(ctx, website)
             jobs, st = self.finish(ctx, st)
@@ -1316,6 +1335,7 @@ class Crawler:
             jobs = handler(self.f, token, extra) if handler else None
             if jobs is not None:
                 ctx.ats_jobs += jobs
+                ctx.feed_ok = True
                 continue
             if handler and ctx.ats.get((name, token, extra)) == "job-board lookup":
                 continue   # a looked-up feed that failed: don't fall back to guessing pages
@@ -1335,11 +1355,11 @@ class Crawler:
             st.note = ""
         st.listings_seen = len(ctx.ats_jobs) + ctx.schema_count + ctx.joblike_links
         st.design_jobs = len(jobs)
-        if ctx.ats_jobs:
-            pass
+        if ctx.feed_ok or ctx.schema_count or ctx.joblike_links or ctx.no_openings:
+            st.note = ""   # listings were read (or the page says there are none right now)
         elif not ctx.careers_pages and not ctx.ats:
             st.note = "no careers page or job board found - check by hand"
-        elif not ctx.ats_jobs and ctx.schema_count == 0 and ctx.joblike_links < 3:
+        else:
             st.note = "careers page found but listings not readable (JS-rendered?) - try --render or check by hand"
         return jobs, st
 
@@ -1356,7 +1376,7 @@ def render_pass(crawler: Crawler, items, results, log, budget_minutes: float = 2
         return
     import queue
     todo = queue.Queue()
-    items = [(n, w) for n, w in items if results[n][1].note and "blocked" not in results[n][1].note]
+    items = [(n, JOB_BOARDS.get(n) or w) for n, w in items if results[n][1].note]
     for it in items:
         todo.put(it)
     deadline = time.monotonic() + budget_minutes * 60
@@ -1399,7 +1419,14 @@ def render_pass(crawler: Crawler, items, results, log, budget_minutes: float = 2
                     if not targets:
                         r = render(website)
                         if r:
-                            targets = crawler.process_page(ctx, r[1], r[0], 0)
+                            ctx.root = site_root(urlparse(r[0]).hostname)
+                            fp = urlparse(r[0])
+                            if CAREER_LINK_RE.search(f"{(fp.hostname or '').split('.')[0]} {fp.path}"):
+                                ctx.careers_pages.append(r[0])
+                                crawler.process_page(ctx, r[1], r[0], 1)
+                            else:
+                                targets = crawler.process_page(ctx, r[1], r[0], 0) \
+                                    or [urljoin(r[0], "/careers")]
                     for u in targets[:2]:
                         r = render(u)
                         if r:
@@ -1409,7 +1436,8 @@ def render_pass(crawler: Crawler, items, results, log, budget_minutes: float = 2
                 except Exception as ex:
                     log(f"  render {name}: skipped ({type(ex).__name__})")
                     continue
-                if new_st.listings_seen > st.listings_seen or len(new_jobs) > len(jobs):
+                if new_st.listings_seen > st.listings_seen or len(new_jobs) > len(jobs) \
+                        or not new_st.note:
                     new_st.note = (new_st.note + " (rendered)").strip()
                     with lock:
                         results[name] = (dedupe(jobs + new_jobs), new_st)

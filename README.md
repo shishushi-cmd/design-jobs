@@ -26,7 +26,7 @@ It updates by itself every morning at about 07:20 Madrid time.
 - Open the **Design jobs** icon. New roles have a green **NEW** badge, and **New only** hides everything else.
 - Type in the filter box to narrow the list, for example `senior`, `barcelona` or `research`.
 - **Run now** (at the bottom of the home page) opens GitHub. Tap *Run workflow* there to refresh outside the morning schedule.
-- **Worth checking by hand** at the bottom of each list shows sites the crawler couldn't read. They're usually JavaScript-heavy pages or sites that block bots. Tap one to open its careers page.
+- **Worth checking by hand** at the bottom of each list shows sites the crawler couldn't read. A site isn't listed there when its job board answered (even with zero openings), when listings were read, or when the careers page says there are no open roles. Sites that block the plain crawler, or careers subdomains like careers.example.com, are retried in a real headless browser before they end up here. Tap one to open its careers page.
 - **spreadsheet** links download the results as CSV for Excel, Numbers or Google Sheets.
 
 ## Adding or removing companies
