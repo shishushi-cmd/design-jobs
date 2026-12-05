@@ -27,6 +27,7 @@ It updates by itself every morning at about 07:20 Madrid time.
 - Type in the filter box to narrow the list, for example `senior`, `barcelona` or `research`.
 - **Run now** (at the bottom of the home page) opens GitHub. Tap *Run workflow* there to refresh outside the morning schedule.
 - **Worth checking by hand** at the bottom of each list shows sites the crawler couldn't read. A site isn't listed there when its job board answered (even with zero openings), when listings were read, or when the careers page says there are no open roles. Sites that block the plain crawler, or careers subdomains like careers.example.com, are retried in a real headless browser before they end up here. Tap one to open its careers page.
+- **Email**: when a run finds new roles, it opens a GitHub issue that mentions you, and GitHub emails it to you with the list and links. You can close those issues whenever you like. (If no email arrives, check that GitHub notifications by email are on: github.com/settings/notifications.)
 - **spreadsheet** links download the results as CSV for Excel, Numbers or Google Sheets.
 
 ## Saving a job you found elsewhere (e.g. LinkedIn)

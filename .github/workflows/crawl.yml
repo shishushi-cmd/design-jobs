@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write   # to save which jobs were already seen
   pages: write      # to publish the report page
+  issues: write     # to email you new roles (as a GitHub issue)
   id-token: write
 
 concurrency:
@@ -105,6 +106,21 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+
+      # GitHub emails you when a new issue mentions you, so each run that finds new
+      # roles opens one issue listing them. Close or delete these issues whenever you like.
+      - name: Email new roles
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tools/new_roles_email.py "${{ github.repository_owner }}" \
+            "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          if [ "$(cat new_roles_count.txt)" != "0" ]; then
+            gh issue create --repo "${{ github.repository }}" \
+              --title "New design roles: $(cat new_roles_count.txt) · $(TZ=Europe/Madrid date +'%d %b %Y')" \
+              --body-file new_roles.md
+          fi
 
   publish:
     needs: combine
