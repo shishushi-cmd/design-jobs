@@ -1850,7 +1850,8 @@ def write_report(path: Path, rows, statuses, started, title="Design vacancies", 
             f'href="{e(r["url"])}" target="_blank" rel="noopener">'
             f'<div class="top"><span class="co">{e(r["company"])}</span>'
             f'<span class=right>{"<span class=badge>NEW</span> " if r["new"] else ""}'
-            f'{f"<span class=since>{e(when)}</span>" if when else ""}</span></div>'
+            f'{f"<span class=since>{e(when)}</span>" if when else ""}'
+            f'<button class="rm" type="button" aria-label="Remove this role" title="Remove">✕</button></span></div>'
             f'<div class="title">{e(r["title"])}</div><div class="meta">{e(meta)}</div></a>')
     manual = [s for s in statuses if s.note and s.note != NO_PAGE_NOTE]
     no_page = [s for s in statuses if s.note == NO_PAGE_NOTE]
@@ -1887,6 +1888,8 @@ h2{{font-size:18px;margin-top:32px}} ul{{padding-left:18px}} li{{margin:8px 0}} 
 .chips{{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch}}
 .chips button{{font-size:13px;padding:6px 11px;border:1px solid #d6d3d1;border-radius:99px;background:#fff;color:#44403c;white-space:nowrap}}
 .chips button.on{{background:#1c1917;color:#fff;border-color:#1c1917}}
+.rm{{font-size:13px;line-height:1;padding:6px 8px;margin:-6px -8px -6px 0;border:0;background:none;color:#a8a29e;cursor:pointer}}
+.rm:hover{{color:#b91c1c}}
 </style></head><body>
 {back}
 <h1>{e(title)}</h1>
@@ -1914,6 +1917,22 @@ function apply(){{const t=q.value.trim().toLowerCase().split(/\\s+/).filter(Bool
  const oh=[...document.querySelectorAll('.olderh, .olderh + .sub')],anyOld=jobs.some(j=>j.dataset.older==='1'&&j.style.display!=='none');
  oh.forEach(x=>x.style.display=anyOld?'':'none');}}
 q.addEventListener('input',apply);
+// Remove: hides the role here at once, then opens a short GitHub form. Tap "Create" there and the
+// crawler adds the link to hidden_jobs.csv, so the role never comes back (on any device).
+const HK='removedJobs';let removed=[];try{{removed=JSON.parse(localStorage.getItem(HK)||'[]')}}catch(_){{}}
+function drop(j){{j.remove();const i=jobs.indexOf(j);if(i>=0)jobs.splice(i,1);}}
+jobs.filter(j=>removed.includes(j.getAttribute('href'))).forEach(drop);
+document.querySelectorAll('.rm').forEach(b=>b.addEventListener('click',ev=>{{
+ ev.preventDefault();ev.stopPropagation();const j=b.closest('.job'),u=j.getAttribute('href');
+ const what=j.querySelector('.title').textContent+' · '+j.querySelector('.co').textContent;
+ if(!confirm('Remove "'+what+'" from the page for good?\\n\\nGitHub opens next: tap "Create" there to save it.'))return;
+ removed.push(u);try{{localStorage.setItem(HK,JSON.stringify(removed.slice(-500)))}}catch(_){{}}
+ drop(j);apply();
+ const owner=location.hostname.split('.')[0],repo=location.pathname.split('/').filter(Boolean)[0]||'design-jobs';
+ const url='https://github.com/'+owner+'/'+repo+'/issues/new?title='+encodeURIComponent('Remove job: '+u)+
+  '&body='+encodeURIComponent(what+'\\n\\nTap "Create" to remove this role from the page for good.');
+ window.open(url,'_blank','noopener');}}));
+apply();
 nw.addEventListener('click',()=>{{onlyNew=!onlyNew;nw.classList.toggle('on',onlyNew);apply();}});
 </script>
 </body></html>""", encoding="utf-8")
@@ -1951,6 +1970,8 @@ def main(argv=None):
                     help="keep only ads written in these languages, judged from the job description "
                          "(comma-separated codes: en, es, ca, de, fr, it, nl, pt; or 'all'). "
                          "Bilingual ads count for both; ads whose language can't be told are kept.")
+    ap.add_argument("--hidden", metavar="CSV",
+                    help="jobs you removed from the page (column: url). Never shown again")
     ap.add_argument("--saved", metavar="CSV",
                     help="job links you saved by hand (columns: url,list). Shown while still open")
     ap.add_argument("--max-age-days", type=int, default=45,
@@ -2135,10 +2156,21 @@ def main(argv=None):
             return True
         return bool(j.posted) and j.posted >= cutoff
 
+    hidden = set()
+    if getattr(args, "hidden", None) and Path(args.hidden).exists():
+        for row in csv.DictReader(open(args.hidden, encoding="utf-8-sig")):
+            if (row.get("url") or "").strip().startswith("http"):
+                hidden.add(norm_url(re.sub(r"[?&]utm_[^&]*", "", row["url"].strip()).rstrip("?&")))
+        if hidden:
+            log(f"{len(hidden)} roles removed by hand will stay hidden")
+
     rows, statuses = [], []
     old = 0
     for name, _ in companies:
         jobs, st = results[name]
+        if hidden:
+            jobs = [j for j in jobs if not j.url or norm_url(
+                re.sub(r"[?&]utm_[^&]*", "", j.url).rstrip("?&")) not in hidden]
         kept = [j for j in jobs if fresh(j)]
         old += len(jobs) - len(kept)
         jobs = kept
@@ -2156,10 +2188,12 @@ def main(argv=None):
     def _key(r):
         co = re.sub(r"[^a-z0-9]", "", r["company"].split(" · via ")[0].lower())
         return co, norm_title(r["title"])
-    direct = {_key(r) for r in rows if not r["source"].startswith("feed-")}
+    def _secondary(r):   # remote-job feeds and hand-saved links give way to the company's own board
+        return r["source"].startswith("feed-") or r["source"] == "saved-link"
+    direct = {_key(r) for r in rows if not _secondary(r)}
     kept, seen_feed = [], set()
     for r in rows:
-        if r["source"].startswith("feed-"):
+        if _secondary(r):
             k = _key(r)
             if k in direct or k in seen_feed:
                 continue   # the same role is already listed from the company's own board

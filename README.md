@@ -1,11 +1,11 @@
 # Design jobs crawler
 
-This tool checks about 490 company websites every morning and lists their open **communication and visual design** roles: graphic, brand, communication, visual, motion, digital, marketing, packaging, editorial, presentation and web designers, plus illustrators and art directors. It reads each company's own job board or careers page, which often has roles that never reach LinkedIn.
+This tool checks about 545 company websites every morning and lists their open **communication and visual design** roles: graphic, brand, communication, visual, motion, digital, marketing, packaging, editorial, presentation and web designers, plus illustrators and art directors. It reads each company's own job board or careers page, which often has roles that never reach LinkedIn.
 
 You get one web page with two lists. You can open it on your iPhone like an app:
 
-- **Spain · Madrid, Barcelona & remote in Spain**: 284 companies with offices in Madrid or Barcelona or that hire remotely in Spain, including 65 startups funded in the last year (`companies_spain.csv`). Only jobs actually based in Madrid or Barcelona, or remote within Spain, are shown.
-- **EU · remote, open to Spain**: 203 remote-first or remote-friendly companies hiring across Europe, including 30 recently funded startups (`companies_eu_remote.csv`). Only remote jobs someone living in Spain can take are shown: remote in Spain, the EU, Europe, EMEA or anywhere. "Remote – Germany" doesn't count.
+- **Spain · Madrid, Barcelona & remote in Spain**: 327 companies with offices in Madrid or Barcelona or that hire remotely in Spain, including 65 startups funded in the last year (`companies_spain.csv`). Only jobs actually based in Madrid or Barcelona, or remote within Spain, are shown.
+- **EU · remote, open to Spain**: 219 remote-first or remote-friendly companies hiring across Europe, including 30 recently funded startups (`companies_eu_remote.csv`). Only remote jobs someone living in Spain can take are shown: remote in Spain, the EU, Europe, EMEA or anywhere. "Remote – Germany" doesn't count.
 
 The crawler runs on GitHub's servers for free, so you don't need a laptop.
 
@@ -24,6 +24,7 @@ It updates by itself every morning at about 07:20 Madrid time.
 - While a run is going, a yellow **Updating now** banner shows at the top, with the previous results underneath. The page reloads itself when the run is done.
 - Roles **published in the last 45 days** come first, newest first, with **Posted [date]** when the job board or the ad gives one. Below them, **Still open, posted over 6 weeks ago** lists older roles that are still on the company's live job board today (those boards only list open jobs). Roles found only as links on a website are shown only when dated within 45 days, because such pages can keep ads that have closed.
 - Open the **Design jobs** icon. New roles have a green **NEW** badge, and **New only** hides everything else.
+- Tap **✕** on a role to remove it for good. It disappears at once on that phone, then GitHub opens a short form: tap **Create** there and the role is added to `hidden_jobs.csv`, so it never comes back, on any device. (You need to be signed in to GitHub.)
 - Type in the filter box to narrow the list, for example `senior`, `barcelona` or `research`.
 - **Run now** (at the bottom of the home page) opens GitHub. Tap *Run workflow* there to refresh outside the morning schedule.
 - **Worth checking by hand** at the bottom of each list shows sites the crawler couldn't read. A site isn't listed there when its job board answered (even with zero openings), when listings were read, or when the careers page says there are no open roles. Sites that block the plain crawler, or careers subdomains like careers.example.com, are retried in a real headless browser before they end up here. Tap one to open its careers page.

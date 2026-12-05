@@ -1,0 +1,48 @@
+name: Remove a job from the page
+
+# The ✕ button on the page opens a GitHub issue titled "Remove job: <link>". When you (the
+# repository owner) create it, this adds the link to hidden_jobs.csv, closes the issue and
+# rebuilds the page. Issues opened by anyone else are ignored.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: remove-job
+  cancel-in-progress: false
+
+jobs:
+  remove:
+    if: >-
+      startsWith(github.event.issue.title, 'Remove job:') &&
+      github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add the link to hidden_jobs.csv
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+        run: python tools/remove_job.py
+
+      - name: Save
+        run: |
+          git config user.name "design-jobs-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add hidden_jobs.csv saved_jobs.csv
+          git commit -m "Remove a job from the page (#${{ github.event.issue.number }})" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+
+      - name: Close the issue and rebuild the page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue close "${{ github.event.issue.number }}" --repo "${{ github.repository }}" \
+            --comment "Done: this role is hidden from the page for good. The page refreshes in about half an hour."
+          gh workflow run crawl.yml --repo "${{ github.repository }}" --ref main
