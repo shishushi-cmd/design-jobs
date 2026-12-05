@@ -1,4 +1,5 @@
 ﻿company,website,careers_pages,ats,listings_seen,design_jobs,note
+1000heads,https://www.1000heads.com,,workable:1000heads,11,0,
 10Clouds,https://10clouds.com/careers/,https://10clouds.com/careers/,,0,0,
 10up,https://10up.com/careers/,https://10up.com/careers/,,0,0,"careers page found, but its listings could not be read - check by hand"
 1Password,https://1password.com/careers,,ashby:1password,72,0,
@@ -27,6 +28,7 @@ BrandBastion,https://www.brandbastion.com,,workable:brandbastion,9,0,
 Brave,https://brave.com/careers/,,greenhouse:brave,11,0,
 Buffer,https://buffer.com/journey,,ashby:buffer,2,0,
 Buildkite,https://buildkite.com/careers,,greenhouse:buildkite-talent-community,1,0,
+Buynomics,https://www.buynomics.com,,greenhouse:buynomics,21,1,
 BVNK,https://www.bvnk.com,,greenhouse:bvnk,44,0,
 Cal.com,https://cal.com/jobs,https://cal.com/jobs,,1,0,
 Camunda,https://camunda.com/careers/,,ashby:camunda,53,0,
@@ -80,6 +82,8 @@ GitHub,https://www.github.careers/careers-home,https://www.github.careers/career
 GitLab,https://about.gitlab.com/jobs/,,greenhouse:gitlabcrm,22,0,
 GitPod / Ona,https://ona.com/careers,,ashby:ona,0,0,"careers page found, but its listings could not be read - check by hand"
 GOhiring,https://www.gohiring.com,,greenhouse:gohiring,3,0,
+GoMining,https://gomining.com,https://gomining.com/careers,workable:gomining,205,0,
+GR8 Tech,https://gr8.tech,,greenhouse:gr8tech,0,0,"careers page found, but its listings could not be read - check by hand"
 Grafana Labs,https://grafana.com/about/careers/,,greenhouse:grafanalabs,137,0,
 Gumroad,https://gumroad.com,https://gumroad.com/gumclaw,,0,0,"careers page found, but its listings could not be read - check by hand"
 Hack The Box,https://www.hackthebox.com,,workable:hack-the-box-ltd,35,0,
@@ -87,6 +91,7 @@ HashiCorp (IBM),https://www.hashicorp.com/careers,,,0,0,website blocked the craw
 Help Scout,https://www.helpscout.com/company/careers/,,ashby:helpscout,7,0,
 Himalayas (remote-job feed),https://himalayas.app,,feed:himalayas,1200,0,
 Hims & Hers,https://www.hims.com/careers-professionals,,greenhouse:himshers,0,0,"careers page found, but its listings could not be read - check by hand"
+Homa Games,https://www.homagames.com,,workable:homa-games,24,0,
 Hotjar (Contentsquare),https://careers.hotjar.com,https://contentsquare.com/careers/ | https://contentsquare.com/customers/,lever:contentsquare,30,0,
 Hubstaff,https://hubstaff.com/jobs,https://hubstaff.com/jobs | https://hubstaff.com/features | https://hubstaff.com/integrations | https://hubstaff.com/solutions,,0,0,"careers page found, but its listings could not be read - check by hand"
 Hugging Face,https://apply.workable.com/huggingface/,,workable:huggingface,9,0,
@@ -135,6 +140,7 @@ Oyster HR,https://www.oysterhr.com/careers,,ashby:oyster,12,0,
 Paddle,https://www.paddle.com/careers,,ashby:paddle,15,0,
 Parity Technologies,https://www.parity.io/careers,https://www.parity.io/careers,,0,0,
 Pipedrive,https://www.pipedrive.com/en/jobs,https://www.pipedrive.com/en/jobs | https://www.pipedrive.com/en/crm-comparison | https://www.pipedrive.com/en/case-studies | https://www.pipedrive.com/en/industries | https://www.pipedrive.com/en/roles | https://www.pipedrive.com/en/jobs/open-positions,,31,0,
+Playson,https://www.playson.com,,ashby:playson,22,1,
 Poolside,https://poolside.ai/careers,,ashby:poolside,4,0,
 PostHog,https://posthog.com/careers,,ashby:posthog,10,0,
 Precision Medicine Group,https://www.precisionmedicinegrp.com/careers/,,greenhouse:precisionmedicinegroup,141,0,
@@ -164,6 +170,7 @@ RevenueCat,https://www.revenuecat.com/careers/,,ashby:revenuecat,10,0,
 RobCo,https://www.rob.co,,ashby:robco,33,0,
 Samsara (remote roles),https://www.samsara.com/company/careers,,greenhouse:samsara,298,0,
 Sanity (remote roles),https://www.sanity.io/careers,,ashby:sanity,34,0,
+Scriveiner London,https://apply.workable.com/scriveiner-london,,workable:scriveiner-london,0,0,
 Secfix,https://www.secfix.com/careers,,ashby:secfix,18,0,
 Semrush (remote roles),https://www.semrush.com/careers/,https://careers.semrush.com/ | https://careers.semrush.com/jobs/,workday:semrush,7,0,
 SerpApi,https://serpapi.com/team,https://serpapi.com/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
@@ -211,4 +218,4 @@ WorkOS,https://workos.com/careers,,ashby:workos,26,0,
 X-Team,https://x-team.com/join/,https://x-team.com/careers | https://jobs.x-team.com/,,0,0,"careers page found, but its listings could not be read - check by hand"
 XWP,https://xwp.co/careers/,https://xwp.co/about/careers/,,2,0,
 Zapier,https://zapier.com/jobs,,ashby:zapier,6,0,
-Saved links,saved_jobs.csv,,,2,2,
+Saved links,saved_jobs.csv,,,3,3,
