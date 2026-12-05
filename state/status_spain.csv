@@ -1,7 +1,7 @@
 ﻿company,website,careers_pages,ats,listings_seen,design_jobs,note
 8Layers,https://8layers.io,https://8layers.io/company/careers,,2,0,
 Abacum,https://www.abacum.ai,,ashby:abacum,17,0,
-Accenture Song,https://www.accenture.com/es-es/careers,https://www.accenture.com/es-es/careers | https://www.accenture.com/es-es/careers/jobsearch,workday:accenture,2019,0,
+Accenture Song,https://www.accenture.com/es-es/careers,https://www.accenture.com/es-es/careers | https://www.accenture.com/es-es/careers/jobsearch,workday:accenture,19,0,
 Acciona,https://www.acciona.com,https://www.acciona.com/our-purpose/work-with-us/job-offers,workday:acciona,0,0,"careers page found, but its listings could not be read - check by hand"
 Act Second,https://apply.workable.com/actsecond/,,workable:actsecond,0,0,
 "Adevinta Spain (InfoJobs, Fotocasa, coches.net)",https://www.adevinta.es,https://adevinta.com/es/careers/ | https://adevinta.com/es/careers/ofertas-de-empleo/ | https://adevinta.com/careers/jobs/?job-title-keyword=&job-page=1&job-page-size=15&job-country=spain&job-city=&job-brand=&job-function=&job-time-type= | https://adevinta.com/careers/jobs/,,18,0,
@@ -21,20 +21,20 @@ Amelia Hub,https://ameliahub.com/careers,https://ameliahub.com/careers,,7,0,
 Amenitiz,https://amenitiz.com,,ashby:amenitiz,29,0,
 Antihero Studios,https://antiherostudios.com,,,0,0,no careers page on their website - small studios often hire by email or LinkedIn
 Apartool,https://apartool.com,https://www.apartool.com/en/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
-Apiumhub,https://apiumhub.com,https://www.plainconcepts.com/careers/,workable:plainconcepts,23,0,
+Apiumhub,https://apiumhub.com,https://www.plainconcepts.com/careers/ | https://apply.workable.com/plainconcepts/,workable:plainconcepts,2,0,
 Apple,https://jobs.apple.com/en-gb/search?location=spain-ESP,https://jobs.apple.com/en-gb/search?location=spain-ESP | https://www.apple.com/careers/us/,,0,0,"careers page found, but its listings could not be read - check by hand"
-Arbeitnow (remote-job feed),https://www.arbeitnow.com,,feed:arbeitnow,103,0,
+Arbeitnow (remote-job feed),https://www.arbeitnow.com,,feed:arbeitnow,99,0,
 Artiso,https://artiso.ai,https://www.artiso.ai/careers,,12,0,
 AstraZeneca (Global Hub),https://careers.astrazeneca.com,https://careers.astrazeneca.com/,,1,0,
 Atipus,https://www.atipus.com,,,0,0,no careers page on their website - small studios often hire by email or LinkedIn
 Atos,https://atos.net,https://www.atos.ai/en/careers,,16,0,
-Atresmedia,https://talento.atresmedia.com/es/sites/CX_1,https://talento.atresmedia.com/es/sites/CX_1,,7,0,
+Atresmedia,https://talento.atresmedia.com/es/sites/CX_1,https://talento.atresmedia.com/es/sites/CX_1,,6,0,
 Autentia,https://www.autentia.com,https://www.izertis.com/es/talento | https://jobs.izertis.com/jobs?locale=es | https://jobs.izertis.com/jobs,,26,0,
 Ayesa,https://www.ayesa.com,https://www.ayesa.com/unete/ | https://www.ayesa.com/unete/vacantes/ | https://www.ayesa.com/ofertas-trabajo/page/1/,,45,0,
-Babel,https://www.babelgroup.com,,workday:babelgroup,0,0,"careers page found, but its listings could not be read - check by hand"
+Babel,https://www.babelgroup.com,https://babelgroup.wd103.myworkdayjobs.com/es/REC_External_Career_Site,workday:babelgroup,139,0,
 Badi,https://badi.com,,,0,0,no careers page on their website - small studios often hire by email or LinkedIn
 Banco Sabadell,https://www.grupbancsabadell.com,,,0,0,website blocked the crawler and no job board was found - check by hand
-Banco Santander,https://www.santander.com/en/careers,https://www.santander.com/en/careers | https://www.santander.com/en/search-results,workday:santander,1019,0,
+Banco Santander,https://www.santander.com/en/careers,https://www.santander.com/en/careers | https://www.santander.com/en/search-results,workday:santander,4,0,
 Bankinter,https://www.bankinter.com,,,0,0,website blocked the crawler and no job board was found - check by hand
 Bayer,https://career.bayer.com,https://nordiccareers.bayer.com/ | https://nordiccareers.bayer.com/jobs,teamtailor:bayernordic,8,0,
 BBVA,https://careers.bbva.com,https://www.bbva.com/es/empleo/,workday:bbva,5,0,
@@ -47,7 +47,7 @@ Boehringer Ingelheim,https://www.boehringer-ingelheim.com/careers,https://www.bo
 Brickken,https://brickken.com,,,0,0,website blocked the crawler and no job board was found - check by hand
 Cabify,https://cabify.com,,greenhouse:cabify,28,0,
 CaixaBank,https://www.caixabank.com,https://www.caixabank.com/es/sostenibilidad/impacto-social-inclusion-financiera/empleo-emprendimiento.html | https://www.caixabank.com/es/accionistas-inversores/informacion-general/ofertas-publicas.html,,2,0,
-Camping (video agency),https://camping.homerun.co/,https://camping.homerun.co/,"homerun:camping, homerun:feed",0,0,"careers page found, but its listings could not be read - check by hand (rendered)"
+Camping (video agency),https://camping.homerun.co,https://camping.homerun.co/,"homerun:camping, homerun:feed",0,0,"careers page found, but its listings could not be read - check by hand"
 Capgemini (Invent / frog),https://www.capgemini.com/es-es/careers/,https://www.capgemini.com/es-es/talento/?page=1&size=11&country_code=es-es | https://www.capgemini.com/careers/?page=1&size=11,,19,0,
 Carrefour España,https://www.carrefour.es,,,0,0,website blocked the crawler and no job board was found - check by hand
 CARTO,https://carto.com/careers,,pinpoint:carto,1,0,
@@ -61,14 +61,14 @@ Clarity AI,https://clarity.ai/careers/,https://clarity.ai/careers/,,14,0,
 Clase bcn,https://clasebcn.com,,,0,0,website blocked the crawler and no job board was found - check by hand
 Clicars,https://www.clicars.com,,,0,0,no careers page on their website - small studios often hire by email or LinkedIn
 Clinicgram,https://clinicgram.com,,,0,0,website blocked the crawler and no job board was found - check by hand
-Codurance,https://www.codurance.com,https://www.codurance.com/careers/open-roles,workable:codurance,12,0,
+Codurance,https://www.codurance.com,https://www.codurance.com/careers/open-roles,workable:codurance,1,0,
 Colliers (EMEA tech hub),https://www.colliers.com/en/careers,,smartrecruiters:colliers,77,0,
 Cooltra,https://www.cooltra.com,https://jobs.cooltra.com/jobs,teamtailor:cooltra,3,0,
 Coty,https://www.coty.com/careers,https://careers.coty.com/search/?q=&locationsearch=Barcelona | https://careers.coty.com/go/Open-Positions/8765801/,,189,0,
 Crescenta,https://crescenta.com,https://www.crescenta.com/es/suscripcion-newsletter | https://login.crescenta.com/createAccount?origin=public | https://www.crescenta.com/es/conocenos,,0,0,"careers page found, but its listings could not be read - check by hand"
-CrowdStrike,https://www.crowdstrike.com/careers/,https://www.crowdstrike.com/en-us/careers/,workday:crowdstrike,9,0,
+CrowdStrike,https://www.crowdstrike.com/careers/,https://www.crowdstrike.com/en-us/careers/,workday:crowdstrike,18,0,
 Danone (IT & Data hub),https://careers.danone.com,https://careers.danone.com/en-global/home.html | https://notifications.careers.danone.com/notifications/jobs?page=1,,6,0,
-Datadog,https://careers.datadoghq.com,,greenhouse:datadog,391,0,
+Datadog,https://careers.datadoghq.com,,greenhouse:datadog,392,0,
 DAZN (Madrid dev centre),https://careers.dazn.com,,pinpoint:dazn,57,0,
 Decathlon España,https://www.decathlon.es,,talentclue:ab1c62a7331dda3ee254559964560b88,0,0,"careers page found, but its listings could not be read - check by hand"
 Degustabox,https://www.degustabox.com,https://careers.degustabox.com/,recruitee:degustabox,12,0,
@@ -130,7 +130,7 @@ Hostaway,https://www.hostaway.com/careers/,,recruitee:hostaway,8,0,
 Hostinger,https://www.hostinger.com/careers,,ashby:hostinger,44,0,
 Housfy,https://housfy.com,https://housfy.com/trabaja-como-agente-pro?o=es_landing_home | https://housfy.com/trabaja-como-agente-pro,,2,0,
 HP Inc (Sant Cugat hub),https://jobs.hp.com,https://jobs.hp.com/,,22,0,
-Iberdrola,https://iberdrola.wd3.myworkdayjobs.com/es/Iberdrola,https://iberdrola.wd3.myworkdayjobs.com/es/Iberdrola/job/Reino-Unido-Cambuslang/Design-Engineer_R-33525 | https://iberdrola.wd3.myworkdayjobs.com/es/Iberdrola/job/Estados-Unidos-Nueva-York-Rochester/NY---Distribution-Planning-Engineer--ALL-LEVELS-_R-25773-2,workday:iberdrola,227,0,
+Iberdrola,https://www.iberdrola.com/careers,,workday:iberdrola,0,0,"careers page found, but its listings could not be read - check by hand"
 Iberia,https://www.iberia.com,https://trabajaconnosotros.iberia.es/,,3,0,
 IBM,https://www.ibm.com/careers,https://www.ibm.com/careers | https://www.ibm.com/careers/search,,16,0,
 ID Finance,https://idfinance.com,,,0,0,no careers page on their website - small studios often hire by email or LinkedIn
@@ -184,7 +184,7 @@ Migma AI,https://migma.ai,https://migma.ai/careers,,14,0,
 Minsait (Indra),https://www.minsait.com,https://www.minsait.com/es/talento | https://www.minsait.com/es,,2,0,
 Mirakl,https://www.mirakl.com/careers,,greenhouse:mirakl,23,0,
 Mitiga Solutions,https://mitigasolutions.com,https://careers.mitigasolutions.com/ | https://careers.mitigasolutions.com/jobs,,4,0,
-Mixpanel,https://mixpanel.com/jobs,,greenhouse:mixpanel,39,0,
+Mixpanel,https://mixpanel.com/jobs,,greenhouse:mixpanel,36,0,
 Mobile Jazz,https://mobilejazz.com,,,0,0,website blocked the crawler and no job board was found - check by hand
 Moeve (formerly Cepsa),https://www.moeveglobal.com,https://www.moeveglobal.com/en/employment/life-at-moeve | https://www.moeveglobal.com/en/search?search=job%20vacancies,,0,0,"careers page found, but its listings could not be read - check by hand"
 Moniepoint,https://moniepoint.com/careers,,greenhouse:moniepoint,70,0,
@@ -203,7 +203,7 @@ New Relic,https://newrelic.com/careers,,greenhouse:newrelic,42,0,
 Node AI,https://nodetech.ai,,,0,0,website blocked the crawler and no job board was found - check by hand
 Novarama,https://www.novarama.com,,,0,0,website blocked the crawler and no job board was found - check by hand
 Novartis,https://www.novartis.com/careers,https://www.novartis.com/careers,workday:novartis,22,0,
-NTT DATA,https://careers.emeal.nttdata.com/s/careers?language=es,https://careers.emeal.nttdata.com/s/careers?language=es,,1,0,
+NTT DATA,https://es.nttdata.com,https://careers.emeal.nttdata.com/s/careers?language=es,,0,0,"careers page found, but its listings could not be read - check by hand"
 Ocado Technology,https://careers.ocadogroup.com,,greenhouse:ocadogroup,60,0,
 Odilo,https://www.odilo.us,https://careers.letmino.ai/jobs,teamtailor:odilo,4,0,
 Ogilvy,https://www.ogilvy.com,,greenhouse:ogilvy,109,0,
@@ -226,12 +226,12 @@ Preply,https://preply.com/en/careers,,ashby:preply,125,0,
 PRISA (El País),https://www.prisa.com,https://www.prisa.com/unete-a-prisa/,,0,0,"careers page found, but its listings could not be read - check by hand"
 Publicis Sapient,https://careers.publicissapient.com,https://careers.publicissapient.com/,,0,0,"careers page found, but its listings could not be read - check by hand"
 Publicit,https://publicit.com,,ashby:publicit,3,0,
-Puig,https://www.puig.com,https://careers.puig.com/en,"workable:charlotte-tilbury, workable:apivita",180,0,
+Puig,https://www.puig.com,https://careers.puig.com/en | https://apply.workable.com/charlotte-tilbury/ | https://apply.workable.com/apivita/,"workable:charlotte-tilbury, workable:apivita",1,0,
 Punto,https://punto.ai,,,0,0,no careers page on their website - small studios often hire by email or LinkedIn
 PwC España,https://www.pwc.es,,,0,0,website blocked the crawler and no job board was found - check by hand
 Rastreator,https://www.rastreator.com,,,0,0,website blocked the crawler and no job board was found - check by hand
 Red Points,https://www.redpoints.com/careers/,https://www.redpoints.com/jobs/ | https://www.redpoints.com/use-cases/,,0,0,"careers page found, but its listings could not be read - check by hand"
-RemoteOK (remote-job feed),https://remoteok.com,,feed:remoteok,100,0,
+RemoteOK (remote-job feed),https://remoteok.com,,feed:remoteok,99,0,
 Remotive (remote-job feed),https://remotive.com,,feed:remotive,16,0,
 RepScan,https://repscan.com,https://www.repscan.com/es/trabaja-con-nosotros/,,0,0,"careers page found, but its listings could not be read - check by hand"
 Repsol,https://www.repsol.com,https://www.repsol.com/es/empleo/index.cshtml,workday:repsol,7,0,
@@ -244,7 +244,7 @@ Salesforce,https://careers.salesforce.com,https://www.salesforce.com/company/car
 SAMY,https://samy.com,,recruitee:samy1,47,0,
 Sanitas (Bupa),https://www.sanitas.es,https://empleo.sanitas.es/jobs,teamtailor:sanitas,22,0,
 Sanofi,https://www.sanofi.com/en/careers,https://jobs.sanofi.com/en | https://jobs.sanofi.com/en/search-jobs,,30,0,
-SAP,https://jobs.sap.com,,,0,0,website blocked the crawler and no job board was found - check by hand
+SAP,https://jobs.sap.com,https://careers.sap.com/ | https://careers.sap.com/viewalljobs/,,22,0,
 Schneider Electric,https://www.se.com/ww/en/about-us/careers/,,,0,0,website blocked the crawler and no job board was found - check by hand
 "Schwarz Digits (Lidl, Kaufland)",https://it.schwarz/en/international/spain,https://schwarz-digits.de/karriere,,10,0,
 Scopely,https://www.scopely.com/en/careers,,greenhouse:scopely,162,1,
@@ -256,9 +256,9 @@ SeQura,https://www.sequra.com,,recruitee:sequra,11,0,
 Shakers,https://www.shakersworks.com,https://www.shakersworks.com/contacta-con-ventas | https://app.shakersworks.com/talent/login | https://www.shakersworks.com/area/rrhh-talento | https://www.shakersworks.com/ai-builders/tengo-un-empleo | https://app.shakersworks.com/talent/register,,3,0,
 Siemens Healthineers,https://www.siemens-healthineers.com/careers,https://www.siemens-healthineers.com/careers | https://www.siemens-healthineers.com/perspectives,workday:onehealthineers,6,0,
 Signaturit,https://www.signaturit.com,https://signaturitsolutionsslu.teamtailor.com/jobs,teamtailor:signaturitsolutionsslu,12,0,
-Sincrolab,https://sincrolab.es/careers,https://sincrolab.es/careers,,3,0,
+Sincrolab,https://sincrolab.es,https://sincrolab.es/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
 Skello,https://www.skello.io,https://skello.teamtailor.com/jobs,teamtailor:skello,22,0,
-Skyscanner,https://www.skyscanner.net/jobs,https://www.skyscanner.net/sttc/px/captcha-v2/index.html?url=L2NhcmVlcnM/&uuid=9d8bd6ab-f034-11f1-9152-c6de35c7fd3c&vid=,,0,0,"careers page found, but its listings could not be read - check by hand"
+Skyscanner,https://www.skyscanner.net/jobs,https://www.skyscanner.net/sttc/px/captcha-v2/index.html?url=L2NhcmVlcnM/&uuid=00d59c63-f07f-11f1-a6b0-664c6201aec9&vid=,,0,0,"careers page found, but its listings could not be read - check by hand"
 Smadex,https://smadex.com,https://smadex.com/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
 Sngular,https://www.sngular.com,,,0,0,website blocked the crawler and no job board was found - check by hand
 Socialpoint,https://www.socialpoint.es,https://www.socialpoint.es/join-us/ | https://www.socialpoint.es/join-us/benefits/,greenhouse:spcareers,11,0,
@@ -293,8 +293,8 @@ Vasava,https://www.vasava.es,https://www.vasava.es/en/contact,,0,0,"careers page
 VASS,https://vasscompany.com,https://karriar.vasscompany.se/jobs,teamtailor:vasscompany,21,0,
 VCCP Spain,https://www.vccp.com,,greenhouse:vccpspain,1,0,
 Veepee (Privalia),https://www.veepee.es,,lever:veepee,74,0,
-Veeva Systems,https://careers.veeva.com,https://careers.veeva.com/ | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Recent+University+Graduates&regions=&office_locations= | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Marketing&regions=&office_locations= | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Finance+%26+Accounting&regions=&office_locations= | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Strategy&regions=&office_locations= | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Legal&regions=&office_locations= | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Sales&regions=&office_locations=,lever:veeva,919,0,
-Verisure (Securitas Direct),https://careers.verisure.com/global/en,https://careers.verisure.com/global/en,,5,0,
+Veeva Systems,https://careers.veeva.com,https://careers.veeva.com/ | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Recent+University+Graduates&regions=&office_locations= | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Marketing&regions=&office_locations= | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Finance+%26+Accounting&regions=&office_locations= | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Strategy&regions=&office_locations= | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Legal&regions=&office_locations= | https://careers.veeva.com/job-search-results/?search=&remote=false&ts=Sales&regions=&office_locations=,lever:veeva,918,0,
+Verisure (Securitas Direct),https://careers.verisure.com,https://careers.verisure.com/global/en,,0,0,"careers page found, but its listings could not be read - check by hand"
 Viewnext (IBM),https://www.viewnext.com,https://www.viewnext.com/empleo/,,4,0,
 VIVLA,https://vivla.com,https://vivla.factorial.es/,factorial:vivla,3,0,
 VML,https://www.vml.com,,greenhouse:vml-the-cocktail,5,0,
@@ -303,7 +303,7 @@ Volotea,https://www.volotea.com,https://volotea.teamtailor.com/jobs,teamtailor:v
 Vueling,https://www.vueling.com,https://careers.vueling.com/jobs,teamtailor:vueling,18,0,
 Wallapop,https://about.wallapop.com,,greenhouse:wallapop,4,0,
 Wallbox,https://wallbox.com,,,0,0,no careers page on their website - small studios often hire by email or LinkedIn
-We Work Remotely (remote-job feed),https://weworkremotely.com,,feed:weworkremotely,553,0,
+We Work Remotely (remote-job feed),https://weworkremotely.com,,feed:weworkremotely,551,0,
 Webel,https://appwebel.com,https://jobs.appwebel.com/ | https://jobs.appwebel.com/1d235bf692b0803dacf8d6dbd1b76d14,,0,0,"careers page found, but its listings could not be read - check by hand"
 Wio Capital,https://wiocapital.com,https://wiocapital.com/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
 Wizink,https://www.wizink.es,,,0,0,no careers page on their website - small studios often hire by email or LinkedIn
@@ -311,5 +311,5 @@ Working Nomads (remote-job feed),https://www.workingnomads.com,,feed:workingnoma
 WorkMotion,https://workmotion.com/careers/,,workable:workmotion,30,0,
 Xoople,https://xoople.com,https://careers.xoople.com/jobs,teamtailor:xoople,6,0,
 Zazume,https://zazume.com,,,0,0,no careers page on their website - small studios often hire by email or LinkedIn
-Zurich Insurance,https://www.zurich.com/careers,https://www.zurich.com/careers | https://www.careers.zurich.com/?utm_source=careersite,,12,0,
+Zurich Insurance,https://www.zurich.com/careers,https://www.zurich.com/careers,,0,0,"careers page found, but its listings could not be read - check by hand"
 Saved links,saved_jobs.csv,,,4,4,
